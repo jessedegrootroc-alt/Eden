@@ -1,21 +1,13 @@
 import { test, expect } from "@playwright/test";
-import postgres from "postgres";
 
-process.loadEnvFile(".env.local");
-async function setPlan(plan: "free" | "pro") {
-  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
-  await sql`update workspace set plan = ${plan} where id in (select m.workspace_id from member m join auth.users u on u.id = m.user_id where lower(u.email) = ${process.env.E2E_EMAIL!.toLowerCase()})`;
-  await sql.end();
-}
-
-test.describe("pro: creators en lijsten", () => {
+test.describe("creators en lijsten", () => {
   test.describe.configure({ mode: "serial" });
-  test.beforeAll(() => setPlan("pro"));
-  test.afterAll(() => setPlan("free"));
 
   test("creators volgen en ontvolgen", async ({ page }) => {
     await page.goto("/discover?view=creators");
     const card = page.getByRole("listitem").filter({ hasText: "@lottemaakt" });
+    const following = card.getByRole("button", { name: "Je volgt" });
+    if (await following.isVisible()) { await following.click(); await expect(card.getByRole("button", { name: "Volg" })).toBeVisible(); } // start from a clean state
     await card.getByRole("button", { name: "Volg" }).click();
     await expect(card.getByRole("button", { name: "Je volgt" })).toBeVisible();
     await page.reload();

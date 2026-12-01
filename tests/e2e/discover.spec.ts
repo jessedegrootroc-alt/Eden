@@ -14,9 +14,11 @@ test("filter op platform en lege staat", async ({ page }) => {
   await expect(page.getByText("Geen posts gevonden")).toBeVisible();
 });
 
-test("lijsten is vergrendeld met upsell", async ({ page }) => {
+test("creators en lijsten zijn beschikbaar", async ({ page }) => {
   await page.goto("/discover?view=lists");
-  await expect(page.getByRole("link", { name: "Bekijk Pro" })).toBeVisible();
+  await expect(page.getByLabel("Naam van de nieuwe lijst")).toBeVisible();
+  await page.goto("/discover?view=creators");
+  await expect(page.getByText("@lottemaakt")).toBeVisible();
 });
 
 test("post opslaan verschijnt in bibliotheek en kan weer weg", async ({ page }) => {

@@ -4,7 +4,6 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Lock, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { usePlan } from "@/lib/plan";
 import { CHIPS, PLATFORMS, TOPICS } from "@/lib/discover-consts";
 
 const PLATFORM_NAME: Record<string, string> = { x: "X", linkedin: "LinkedIn", instagram: "Instagram", tiktok: "TikTok", threads: "Threads", youtube: "YouTube" };
@@ -14,7 +13,6 @@ export function Filters() {
   const path = usePathname();
   const sp = useSearchParams();
   const [, start] = useTransition();
-  const { can } = usePlan();
   const [q, setQ] = useState(sp.get("q") ?? "");
   const view = sp.get("view") ?? "discover";
   const chip = sp.get("chip");
@@ -35,8 +33,8 @@ export function Filters() {
 
   const tabs = [
     { key: "discover", label: "Ontdek", locked: false },
-    { key: "creators", label: "Creators", locked: !can("discover.creators") },
-    { key: "lists", label: "Lijsten", locked: !can("discover.lists") },
+    { key: "creators", label: "Creators", locked: false },
+    { key: "lists", label: "Lijsten", locked: false },
   ];
 
   return (

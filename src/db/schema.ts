@@ -2,7 +2,6 @@ import {
   pgTable, uuid, text, timestamp, jsonb, boolean, integer, primaryKey, pgEnum, index, uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-export const planEnum = pgEnum("plan", ["free", "pro"]);
 export const cardType = pgEnum("card_type", ["note", "doc", "table", "link", "image", "pdf"]);
 
 const stamps = {
@@ -14,9 +13,7 @@ export const workspace = pgTable("workspace", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   handle: text("handle").unique(),
-  plan: planEnum("plan").notNull().default("free"),
   referredBy: text("referred_by"),
-  stripeCustomerId: text("stripe_customer_id"),
   settings: jsonb("settings").$type<{ notifyOrders?: boolean; notifyWeekly?: boolean; notifyNews?: boolean }>().notNull().default({}),
   ...stamps,
 });

@@ -3,12 +3,6 @@ import { db, schema } from "@/db";
 import { getWorkspaceId } from "./workspace";
 import type { PostRow } from "./publish-consts";
 
-export async function getPlan(): Promise<"free" | "pro"> {
-  const ws = await getWorkspaceId();
-  const [w] = await db.select({ plan: schema.workspace.plan }).from(schema.workspace).where(eq(schema.workspace.id, ws)).limit(1);
-  return w?.plan ?? "free";
-}
-
 /** Scheduled posts whose time has come become "due": ready for you to post. Webjoy has no platform API access, so it never posts on its own. */
 export async function publishDue() {
   const ws = await getWorkspaceId();

@@ -16,13 +16,12 @@ npm run dev
 
 Inloggen gaat via Supabase Auth (e-mail + wachtwoord). Voor `/signup` met e-mailbevestiging moet je Supabase een werkende SMTP hebben; het script `user:create` slaat de bevestiging over.
 
-Zonder `ANTHROPIC_API_KEY` draait Joy in demo-modus; zonder `STRIPE_SECRET_KEY` (sk_test_…) gebruikt de Store een demo-aankoop in development en werkt upgraden alleen via de demo-schakelaar. Routines draaien elke minuut via de ingebouwde planner; op serverless hosts roep je `/api/cron/routines` aan met `Authorization: Bearer $CRON_SECRET`.
+Zonder `ANTHROPIC_API_KEY` draait Joy in demo-modus; zonder `STRIPE_SECRET_KEY` (sk_test_…) gebruikt de Store een demo-aankoop in development. Routines draaien elke minuut via de ingebouwde planner; op serverless hosts roep je `/api/cron/routines` aan met `Authorization: Bearer $CRON_SECRET`.
 
 ## Handig
 
 | Commando | Doet |
 |---|---|
-| `npm run plan:pro` / `plan:free` | wisselt het plan lokaal voor `E2E_EMAIL` (of `-- <email>`) |
 | `npm run db:seed` | zet alle voorbeelddata terug |
 | `npx playwright test --workers=1` | alle end-to-end tests: loggen in als `E2E_EMAIL`, gebruiken de echte database; draai daarna `db:seed` |
 

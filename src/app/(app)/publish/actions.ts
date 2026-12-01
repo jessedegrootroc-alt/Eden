@@ -5,7 +5,6 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { getWorkspaceId } from "@/lib/workspace";
-import { getPlan } from "@/lib/publish";
 import { PLATFORM_KEYS, limitFor } from "@/lib/publish-consts";
 
 type Res = { ok: true } | { ok: false; error: string };
@@ -19,14 +18,7 @@ const input = z.object({
   mode: z.enum(["schedule", "draft"]),
 });
 
-// Plan enforcement lives on the server: never trust the client for gating.
-async function requirePro(): Promise<Res | null> {
-  return (await getPlan()) === "pro" ? null : fail("Publiceren hoort bij het Pro-plan.");
-}
-
 export async function savePost(raw: unknown): Promise<Res> {
-  const denied = await requirePro();
-  if (denied) return denied;
   const r = input.safeParse(raw);
   if (!r.success) return fail(r.error.issues[0].message);
   const { id, body, platforms, scheduledAt, mode } = r.data;
@@ -52,8 +44,6 @@ export async function savePost(raw: unknown): Promise<Res> {
 }
 
 export async function deletePost(id: string): Promise<Res> {
-  const denied = await requirePro();
-  if (denied) return denied;
   if (!z.uuid().safeParse(id).success) return fail("Ongeldige post.");
   await db.delete(schema.scheduledPost).where(and(eq(schema.scheduledPost.id, id), eq(schema.scheduledPost.workspaceId, await getWorkspaceId())));
   revalidatePath("/publish");
@@ -61,8 +51,6 @@ export async function deletePost(id: string): Promise<Res> {
 }
 
 export async function markPosted(id: string): Promise<Res> {
-  const denied = await requirePro();
-  if (denied) return denied;
   if (!z.uuid().safeParse(id).success) return fail("Ongeldige post.");
   const [u] = await db.update(schema.scheduledPost).set({ status: "published", publishedAt: new Date() })
     .where(and(eq(schema.scheduledPost.id, id), eq(schema.scheduledPost.workspaceId, await getWorkspaceId()))).returning({ id: schema.scheduledPost.id });

@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ChevronsLeft, ChevronsRight, ChevronsUpDown, Plus, X } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, ChevronsUpDown, Plus } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { DotIcon } from "@/components/brand/dots";
 import { cn } from "@/lib/utils";
 import { MODE_HOME, NAV, TEMPLATES, modeFromPath, type Mode } from "@/lib/nav";
 import { nl } from "@/copy/nl";
-import { usePlan } from "@/lib/plan";
 import { signOut } from "@/app/(auth)/actions";
 
 const MODES: Mode[] = ["chat", "workspace", "store"];
@@ -19,8 +18,6 @@ export type SidebarBoard = { id: string; name: string };
 export function SidebarContent({ collapsed = false, onToggle, boards = [], chats = [], account }: { collapsed?: boolean; onToggle?: () => void; boards?: SidebarBoard[]; chats?: SidebarBoard[]; account: { email: string; workspace: string } }) {
   const path = usePathname();
   const mode = modeFromPath(path);
-  const [upgradeOpen, setUpgradeOpen] = useState(true);
-  const { plan } = usePlan();
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -121,24 +118,6 @@ export function SidebarContent({ collapsed = false, onToggle, boards = [], chats
           </div>
         )}
       </nav>
-
-      {!collapsed && upgradeOpen && plan === "free" && (
-        <div className="relative rounded-card bg-surface p-4">
-          <button
-            aria-label="Sluit upgrade-kaart"
-            onClick={() => setUpgradeOpen(false)}
-            className="absolute right-3 top-3 rounded-full p-1 text-text-muted hover:bg-black/5"
-          >
-            <X className="size-3.5" />
-          </button>
-          <p className="eyebrow">Gratis · 3/10 opslagen</p>
-          <p className="mt-2 text-[15px] font-medium leading-snug">Haal meer uit Webjoy</p>
-          <p className="mt-1 text-[13px] text-text-muted">Ontgrendel Publiceren, Strategie en onbeperkt opslaan.</p>
-          <Link href="/settings" className="mt-3 inline-flex h-9 items-center rounded-full bg-ink px-4 text-[13px] font-medium text-white">
-            Upgrade
-          </Link>
-        </div>
-      )}
 
       <div className={cn("flex items-center gap-2", collapsed && "flex-col")}>
         <div className={cn("relative flex-1", collapsed && "flex-none")}>

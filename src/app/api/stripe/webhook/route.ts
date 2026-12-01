@@ -1,6 +1,4 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { eq } from "drizzle-orm";
-import { db, schema } from "@/db";
 import { markPaid } from "@/lib/orders";
 
 function verify(raw: string, header: string | null, secret: string) {
@@ -22,16 +20,9 @@ export async function POST(req: Request) {
   const event = JSON.parse(raw) as { type: string; data: { object: Record<string, any> } }; // eslint-disable-line @typescript-eslint/no-explicit-any
   const o = event.data.object;
   if (event.type === "checkout.session.completed") {
-    if (o.mode === "subscription") {
-      const wsId = o.metadata?.workspaceId;
-      if (wsId) await db.update(schema.workspace).set({ plan: "pro", stripeCustomerId: o.customer ?? null }).where(eq(schema.workspace.id, wsId));
-    } else {
-      const orderId = o.metadata?.orderId;
-      const email = o.customer_details?.email ?? o.customer_email;
-      if (orderId && email) await markPaid(orderId, email, o.metadata?.name);
-    }
-  } else if (event.type === "customer.subscription.deleted" && o.customer) {
-    await db.update(schema.workspace).set({ plan: "free" }).where(eq(schema.workspace.stripeCustomerId, o.customer));
+    const orderId = o.metadata?.orderId;
+    const email = o.customer_details?.email ?? o.customer_email;
+    if (orderId && email) await markPaid(orderId, email, o.metadata?.name);
   }
   return Response.json({ received: true });
 }

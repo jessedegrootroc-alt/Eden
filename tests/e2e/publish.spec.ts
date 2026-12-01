@@ -1,27 +1,7 @@
 import { test, expect } from "@playwright/test";
-import postgres from "postgres";
 
-process.loadEnvFile(".env.local");
-async function setPlan(plan: "free" | "pro") {
-  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
-  await sql`update workspace set plan = ${plan} where id in (select m.workspace_id from member m join auth.users u on u.id = m.user_id where lower(u.email) = ${process.env.E2E_EMAIL!.toLowerCase()})`;
-  await sql.end();
-}
-
-test.describe("gratis plan", () => {
-  test.beforeAll(() => setPlan("free"));
-  test("publiceren toont upsell en geen composer", async ({ page }) => {
-    await page.goto("/publish");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("publiceer overal");
-    await expect(page.getByRole("link", { name: "Bekijk Pro" })).toBeVisible();
-    await expect(page.getByRole("form", { name: "Nieuwe post" })).toHaveCount(0);
-  });
-});
-
-test.describe("pro plan", () => {
+test.describe("publiceren", () => {
   test.describe.configure({ mode: "serial" });
-  test.beforeAll(() => setPlan("pro"));
-  test.afterAll(() => setPlan("free"));
 
   test("seed-posts staan in lijst en kalender", async ({ page }) => {
     await page.goto("/publish");

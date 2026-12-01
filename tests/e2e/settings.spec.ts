@@ -42,16 +42,6 @@ test.describe("instellingen", () => {
     await expect(page.getByRole("region", { name: "Meldingen" }).getByRole("status")).toContainText("Opgeslagen");
   });
 
-  test("plan-demo wisselt en ontgrendelt Publiceren, daarna terug", async ({ page }) => {
-    await page.goto("/settings");
-    await page.getByRole("button", { name: "Probeer Pro (demo)" }).click();
-    await expect(page.getByRole("button", { name: "Terug naar Gratis" })).toBeVisible();
-    await page.goto("/publish");
-    await expect(page.getByRole("form", { name: "Nieuwe post" })).toBeVisible();
-    await page.goto("/settings");
-    await page.getByRole("button", { name: "Terug naar Gratis" }).click();
-    await expect(page.getByRole("button", { name: "Probeer Pro (demo)" })).toBeVisible();
-  });
 });
 
 test("integraties tonen echte status zonder geheimen", async ({ page }) => {

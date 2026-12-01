@@ -4,9 +4,7 @@ import { TwoToneHeading } from "@/components/brand/two-tone-heading";
 import { EmptyState } from "@/components/brand/empty-state";
 import { Filters } from "@/components/discover/filters";
 import { PostCard } from "@/components/discover/post-card";
-import { LockedView } from "@/components/discover/locked-view";
 import { listPosts } from "@/lib/discover";
-import { getPlan } from "@/lib/publish";
 import { getListPosts, listCreators, listLists } from "@/lib/discover-extra";
 import { CreatorsView, ListsView } from "@/components/discover/pro-views";
 import { CHIPS, type ChipKey } from "@/lib/discover-consts";
@@ -42,14 +40,13 @@ async function ProView({ view, list }: { view: "creators" | "lists"; list?: stri
 
 export default async function DiscoverPage({ searchParams }: { searchParams: SP }) {
   const { view, list } = await searchParams;
-  const isPro = (await getPlan()) === "pro";
-  const lists = isPro ? await listLists() : [];
+  const lists = await listLists();
   return (
     <div className="flex flex-col gap-6">
       <TwoToneHeading lead="Ontdek wat" tail="viraal gaat." />
       <Suspense><Filters /></Suspense>
       {view === "creators" || view === "lists" ? (
-        isPro ? <ProView view={view} list={list} /> : <LockedView view={view} />
+        <ProView view={view} list={list} />
       ) : (
         <Suspense fallback={<div className="columns-1 gap-3 sm:columns-2 lg:columns-3">{[220, 300, 260, 340, 240, 280].map((h, i) => <div key={i} style={{ height: h }} className="skeleton mb-3 break-inside-avoid rounded-card" />)}</div>}>
           <Feed searchParams={searchParams} lists={lists} />
