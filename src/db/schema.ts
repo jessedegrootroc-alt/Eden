@@ -15,17 +15,22 @@ export const workspace = pgTable("workspace", {
   name: text("name").notNull(),
   handle: text("handle").unique(),
   plan: planEnum("plan").notNull().default("free"),
+  referredBy: text("referred_by"),
   settings: jsonb("settings").$type<{ notifyOrders?: boolean; notifyWeekly?: boolean; notifyNews?: boolean }>().notNull().default({}),
   ...stamps,
 });
 
-export const member = pgTable("member", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  workspaceId: uuid("workspace_id").notNull().references(() => workspace.id, { onDelete: "cascade" }),
-  userId: uuid("user_id"), // auth.users.id (linked from M3 on)
-  role: text("role").notNull().default("owner"),
-  ...stamps,
-});
+export const member = pgTable(
+  "member",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id").notNull().references(() => workspace.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull(), // auth.users.id
+    role: text("role").notNull().default("owner"),
+    ...stamps,
+  },
+  (t) => [uniqueIndex("member_user_idx").on(t.userId)], // one workspace per user for now
+);
 
 export const board = pgTable("board", {
   id: uuid("id").primaryKey().defaultRandom(),

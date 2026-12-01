@@ -3,7 +3,7 @@
 import dns from "node:dns/promises";
 import net from "node:net";
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { getWorkspaceId } from "@/lib/workspace";
@@ -55,7 +55,7 @@ export async function addLink(_prev: AddLinkResult | null, formData: FormData): 
       imageUrl: info.image?.startsWith("http") ? info.image : null, body: { excerpt: info.description ?? "" },
     }).returning();
     for (const name of tags) {
-      const [t] = await db.select().from(schema.tag).where(eq(schema.tag.name, name)).limit(1);
+      const [t] = await db.select().from(schema.tag).where(and(eq(schema.tag.name, name), eq(schema.tag.workspaceId, ws))).limit(1);
       const id = t?.id ?? (await db.insert(schema.tag).values({ workspaceId: ws, name }).returning())[0].id;
       await db.insert(schema.cardTag).values({ cardId: c.id, tagId: id, workspaceId: ws }).onConflictDoNothing();
     }

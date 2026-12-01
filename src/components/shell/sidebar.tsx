@@ -10,16 +10,18 @@ import { cn } from "@/lib/utils";
 import { MODE_HOME, NAV, TEMPLATES, modeFromPath, type Mode } from "@/lib/nav";
 import { nl } from "@/copy/nl";
 import { usePlan } from "@/lib/plan";
+import { signOut } from "@/app/(auth)/actions";
 
 const MODES: Mode[] = ["chat", "workspace", "store"];
 
 export type SidebarBoard = { id: string; name: string };
 
-export function SidebarContent({ collapsed = false, onToggle, boards = [], chats = [] }: { collapsed?: boolean; onToggle?: () => void; boards?: SidebarBoard[]; chats?: SidebarBoard[] }) {
+export function SidebarContent({ collapsed = false, onToggle, boards = [], chats = [], account }: { collapsed?: boolean; onToggle?: () => void; boards?: SidebarBoard[]; chats?: SidebarBoard[]; account: { email: string; workspace: string } }) {
   const path = usePathname();
   const mode = modeFromPath(path);
   const [upgradeOpen, setUpgradeOpen] = useState(true);
   const { plan } = usePlan();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <div className="flex h-full flex-col gap-4 p-3">
@@ -140,18 +142,30 @@ export function SidebarContent({ collapsed = false, onToggle, boards = [], chats
       )}
 
       <div className={cn("flex items-center gap-2", collapsed && "flex-col")}>
-        <button
-          className={cn("flex flex-1 items-center gap-2 rounded-full p-1.5 text-left hover:bg-black/5", collapsed && "flex-none")}
-          aria-label="Wissel van workspace"
-        >
-          <span className="grid size-8 place-items-center rounded-full bg-pastel-peach text-[13px] font-medium">J</span>
-          {!collapsed && (
-            <>
-              <span className="flex-1 truncate text-[14px]">Jouw workspace</span>
-              <ChevronsUpDown className="size-4 text-text-muted" strokeWidth={1.5} />
-            </>
+        <div className={cn("relative flex-1", collapsed && "flex-none")}>
+          <button
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            aria-label="Account"
+            className={cn("flex w-full items-center gap-2 rounded-full p-1.5 text-left hover:bg-black/5", collapsed && "w-auto")}
+          >
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-pastel-peach text-[13px] font-medium">{(account.workspace[0] ?? "W").toUpperCase()}</span>
+            {!collapsed && (
+              <>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[14px]">{account.workspace}</span><span className="block truncate text-[12px] text-text-muted">{account.email}</span></span>
+                <ChevronsUpDown className="size-4 text-text-muted" strokeWidth={1.5} />
+              </>
+            )}
+          </button>
+          {menuOpen && (
+            <div role="menu" className="absolute bottom-12 left-0 z-30 w-56 rounded-2xl bg-surface p-1.5 shadow-lg ring-1 ring-border">
+              <Link role="menuitem" href="/settings" onClick={() => setMenuOpen(false)} className="flex h-9 items-center rounded-xl px-3 text-[14px] hover:bg-black/5">Instellingen</Link>
+              <Link role="menuitem" href="/update-password" onClick={() => setMenuOpen(false)} className="flex h-9 items-center rounded-xl px-3 text-[14px] hover:bg-black/5">Wachtwoord wijzigen</Link>
+              <form action={signOut}><button role="menuitem" className="flex h-9 w-full items-center rounded-xl px-3 text-left text-[14px] hover:bg-black/5">Uitloggen</button></form>
+            </div>
           )}
-        </button>
+        </div>
         {onToggle && (
           <button
             onClick={onToggle}

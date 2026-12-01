@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "./index";
 import { autoTags } from "../lib/tagging";
 import { seedDiscover } from "./seed-discover";
@@ -73,9 +73,19 @@ async function seedStore(wsId: string) {
 }
 
 async function main() {
-  let [ws] = await db.select().from(schema.workspace).orderBy(asc(schema.workspace.createdAt)).limit(1);
-  if (!ws) [ws] = await db.insert(schema.workspace).values({ name: "Jouw workspace" }).returning();
-  else await db.delete(schema.card).where(eq(schema.card.workspaceId, ws.id));
+  const email = (process.argv[2] || process.env.SEED_EMAIL || process.env.E2E_EMAIL || "").toLowerCase();
+  if (!email) throw new Error("Geef een e-mailadres: npm run db:seed -- jij@voorbeeld.nl");
+  const [user] = await db.execute<{ id: string }>(sql`select id from auth.users where lower(email) = ${email} limit 1`);
+  if (!user) throw new Error(`Geen account voor ${email}. Maak eerst een account (npm run user:create of /signup).`);
+
+  const [existing] = await db.select({ ws: schema.workspace }).from(schema.member)
+    .innerJoin(schema.workspace, eq(schema.workspace.id, schema.member.workspaceId)).where(eq(schema.member.userId, user.id)).limit(1);
+  let ws = existing?.ws;
+  if (!ws) {
+    [ws] = await db.insert(schema.workspace).values({ name: "Jouw workspace" }).returning();
+    await db.insert(schema.member).values({ workspaceId: ws.id, userId: user.id });
+  } else await db.delete(schema.card).where(eq(schema.card.workspaceId, ws.id));
+  console.log(`Seed voor ${email}`);
 
   const tagIds = new Map<string, string>();
   for (const it of items) {
@@ -89,7 +99,7 @@ async function main() {
     for (const name of autoTags(`${it.title} ${JSON.stringify(it.body)}`)) {
       let id = tagIds.get(name);
       if (!id) {
-        const [t] = await db.select().from(schema.tag).where(eq(schema.tag.name, name)).limit(1);
+        const [t] = await db.select().from(schema.tag).where(and(eq(schema.tag.name, name), eq(schema.tag.workspaceId, ws.id))).limit(1);
         id = t?.id ?? (await db.insert(schema.tag).values({ workspaceId: ws.id, name }).returning())[0].id;
         tagIds.set(name, id);
       }

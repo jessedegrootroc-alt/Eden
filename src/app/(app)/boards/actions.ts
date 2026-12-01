@@ -67,6 +67,8 @@ export async function addCard(boardId: string, columnId: string, type: string, t
   const n = z.string().trim().min(1).max(200).safeParse(title);
   const ws = await ownsBoard(boardId);
   if (!t.success || !n.success || !ws || !uuid.safeParse(columnId).success) return null;
+  const [col] = await db.select({ id: schema.boardColumn.id }).from(schema.boardColumn).where(and(eq(schema.boardColumn.id, columnId), eq(schema.boardColumn.boardId, boardId))).limit(1);
+  if (!col) return null;
   const [m] = await db.select({ v: max(schema.card.position) }).from(schema.card).where(eq(schema.card.columnId, columnId));
   const [c] = await db.insert(schema.card).values({ workspaceId: ws, boardId, columnId, type: t.data, title: n.data, position: (m?.v ?? -1) + 1 }).returning();
   revalidatePath("/library");
@@ -94,6 +96,8 @@ export async function deleteCard(id: string) {
 export async function setColumnOrder(columnId: string, orderedIds: string[]) {
   if (!uuid.safeParse(columnId).success || orderedIds.some((i) => !uuid.safeParse(i).success)) return { ok: false };
   const ws = await getWorkspaceId();
+  const [col] = await db.select({ id: schema.boardColumn.id }).from(schema.boardColumn).where(and(eq(schema.boardColumn.id, columnId), eq(schema.boardColumn.workspaceId, ws))).limit(1);
+  if (!col) return { ok: false };
   await db.transaction(async (tx) => {
     for (const [i, id] of orderedIds.entries()) {
       await tx.update(schema.card).set({ columnId, position: i }).where(and(eq(schema.card.id, id), eq(schema.card.workspaceId, ws)));

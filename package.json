@@ -11,7 +11,8 @@
     "db:migrate": "node --env-file=.env.local node_modules/.bin/drizzle-kit migrate && node --env-file=.env.local scripts/apply-rls.mjs",
     "db:seed": "tsx --env-file=.env.local src/db/seed.ts",
     "plan:pro": "node --env-file=.env.local scripts/set-plan.mjs pro",
-    "plan:free": "node --env-file=.env.local scripts/set-plan.mjs free"
+    "plan:free": "node --env-file=.env.local scripts/set-plan.mjs free",
+    "user:create": "node --env-file=.env.local scripts/create-user.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.112",

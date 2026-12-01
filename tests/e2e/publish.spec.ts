@@ -4,7 +4,7 @@ import postgres from "postgres";
 process.loadEnvFile(".env.local");
 async function setPlan(plan: "free" | "pro") {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
-  await sql`update workspace set plan = ${plan} where id = (select id from workspace order by created_at limit 1)`;
+  await sql`update workspace set plan = ${plan} where id in (select m.workspace_id from member m join auth.users u on u.id = m.user_id where lower(u.email) = ${process.env.E2E_EMAIL!.toLowerCase()})`;
   await sql.end();
 }
 

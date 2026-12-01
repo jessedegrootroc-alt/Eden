@@ -8,7 +8,7 @@ import { Logo } from "@/components/brand/logo";
 import { SidebarContent, type SidebarBoard } from "./sidebar";
 import { cn } from "@/lib/utils";
 
-export function AppShell({ children, boards = [], chats = [] }: { children: React.ReactNode; boards?: SidebarBoard[]; chats?: SidebarBoard[] }) {
+export function AppShell({ children, boards = [], chats = [], account }: { children: React.ReactNode; boards?: SidebarBoard[]; chats?: SidebarBoard[]; account: { email: string; workspace: string } }) {
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
   const path = usePathname();
@@ -23,7 +23,7 @@ export function AppShell({ children, boards = [], chats = [] }: { children: Reac
           collapsed ? "w-[72px]" : "w-[240px]",
         )}
       >
-        <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} boards={boards} chats={chats} />
+        <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} boards={boards} chats={chats} account={account} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -39,7 +39,7 @@ export function AppShell({ children, boards = [], chats = [] }: { children: Reac
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-[280px] bg-[var(--bg-sidebar)] p-0">
           <SheetTitle className="sr-only">Menu</SheetTitle>
-          <SidebarContent boards={boards} chats={chats} />
+          <SidebarContent boards={boards} chats={chats} account={account} />
         </SheetContent>
       </Sheet>
     </div>

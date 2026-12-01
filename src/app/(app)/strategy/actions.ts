@@ -61,6 +61,8 @@ export async function addTopic(pillarId: string, title: string): Promise<{ ok: b
   const t = titleSchema.safeParse(title);
   if (!z.uuid().safeParse(pillarId).success || !t.success) return { ok: false, error: "Geef het onderwerp een titel." };
   const ws = await getWorkspaceId();
+  const [own] = await db.select({ id: schema.pillar.id }).from(schema.pillar).where(and(eq(schema.pillar.id, pillarId), eq(schema.pillar.workspaceId, ws))).limit(1);
+  if (!own) return { ok: false, error: "Deze pijler bestaat niet meer." };
   const [m] = await db.select({ v: max(schema.topic.position) }).from(schema.topic).where(and(eq(schema.topic.pillarId, pillarId), eq(schema.topic.workspaceId, ws)));
   await db.insert(schema.topic).values({ workspaceId: ws, pillarId, title: t.data, position: (m?.v ?? -1) + 1 });
   revalidatePath("/strategy");
