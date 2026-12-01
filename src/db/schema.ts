@@ -16,6 +16,7 @@ export const workspace = pgTable("workspace", {
   handle: text("handle").unique(),
   plan: planEnum("plan").notNull().default("free"),
   referredBy: text("referred_by"),
+  stripeCustomerId: text("stripe_customer_id"),
   settings: jsonb("settings").$type<{ notifyOrders?: boolean; notifyWeekly?: boolean; notifyNews?: boolean }>().notNull().default({}),
   ...stamps,
 });
@@ -192,6 +193,8 @@ export const routine = pgTable("routine", {
   frequency: text("frequency").notNull().default("weekly"), // daily | weekly | monthly
   timeOfDay: text("time_of_day").notNull().default("09:00"),
   enabled: boolean("enabled").notNull().default(true),
+  lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+  lastChatId: uuid("last_chat_id"),
   ...stamps,
 });
 
@@ -256,4 +259,39 @@ export const order = pgTable(
     ...stamps,
   },
   (t) => [index("order_ws_idx").on(t.workspaceId, t.createdAt)],
+);
+
+export const cardComment = pgTable("card_comment", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspace.id, { onDelete: "cascade" }),
+  cardId: uuid("card_id").notNull().references(() => card.id, { onDelete: "cascade" }),
+  author: text("author").notNull(),
+  body: text("body").notNull(),
+  ...stamps,
+});
+
+export const discoverList = pgTable("discover_list", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspace.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  ...stamps,
+});
+
+export const discoverListItem = pgTable(
+  "discover_list_item",
+  {
+    listId: uuid("list_id").notNull().references(() => discoverList.id, { onDelete: "cascade" }),
+    postId: uuid("post_id").notNull().references(() => discoverPost.id, { onDelete: "cascade" }),
+    workspaceId: uuid("workspace_id").notNull().references(() => workspace.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.listId, t.postId] })],
+);
+
+export const creatorFollow = pgTable(
+  "creator_follow",
+  {
+    workspaceId: uuid("workspace_id").notNull().references(() => workspace.id, { onDelete: "cascade" }),
+    handle: text("handle").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.handle] })],
 );

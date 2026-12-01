@@ -2,6 +2,8 @@ import { TwoToneHeading } from "@/components/brand/two-tone-heading";
 import { DotIcon } from "@/components/brand/dots";
 import { ReferCard } from "@/components/settings/refer-card";
 import { getWorkspace } from "@/lib/workspace";
+import { db, schema } from "@/db";
+import { eq, sql } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +16,11 @@ const STEPS = [
 export default async function ReferPage() {
   const ws = await getWorkspace();
   const code = ws.id.replace(/-/g, "").slice(0, 8);
+  const [{ n: signups }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.workspace).where(eq(schema.workspace.referredBy, code));
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <TwoToneHeading lead="Verdien met" tail="Webjoy." />
-      <p role="note" className="rounded-2xl bg-pastel-yellow/60 px-4 py-3 text-[14px]">Dit programma is nog in opbouw: je link bestaat al, maar uitnodigingen worden nog niet bijgehouden en er zijn nog geen beloningen.</p>
+      <p role="note" className="rounded-2xl bg-pastel-yellow/60 px-4 py-3 text-[14px]">Aanmeldingen via jouw link worden geteld. Beloningen zijn er nog niet: die vullen we later in.</p>
       <ReferCard code={code} />
       <ol className="grid gap-3 sm:grid-cols-3">
         {STEPS.map((s, i) => (
@@ -29,8 +32,8 @@ export default async function ReferPage() {
           </li>
         ))}
       </ol>
-      <section aria-label="Cijfers" className="grid grid-cols-2 gap-6 rounded-card bg-surface p-6">
-        {[["0", "uitnodigingen verstuurd"], ["0", "aanmeldingen"]].map(([n, c]) => <div key={c}><p className="text-[36px] leading-none tracking-tight">{n}</p><p className="mt-1 text-[14px] text-text-muted">{c}</p></div>)}
+      <section aria-label="Cijfers" className="grid gap-6 rounded-card bg-surface p-6">
+        {[[String(signups), signups === 1 ? "aanmelding via jouw link" : "aanmeldingen via jouw link"]].map(([n, c]) => <div key={c}><p className="text-[36px] leading-none tracking-tight">{n}</p><p className="mt-1 text-[14px] text-text-muted">{c}</p></div>)}
       </section>
     </div>
   );

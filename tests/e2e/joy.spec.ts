@@ -60,6 +60,13 @@ test("routine en eigen AI: aanmaken en verwijderen", async ({ page }) => {
   await page.getByLabel("Wat moet Joy doen?").fill("Geef me drie ideeën voor deze week.");
   await page.getByRole("button", { name: "Opslaan" }).click();
   await expect(page.getByText("E2E-routine")).toBeVisible();
+  await page.getByRole("button", { name: "Nu uitvoeren" }).click();
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("main").getByText(/AI-model|bibliotheek/).first()).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Verwijder chat" }).click();
+  await page.goto("/chat/routines");
+  await expect(page.getByText("Laatst gedraaid")).toBeVisible();
   await page.getByRole("switch", { name: /E2E-routine pauzeren/ }).click();
   await expect(page.getByRole("switch", { name: /E2E-routine inschakelen/ })).toBeVisible();
   page.once("dialog", (d) => d.accept());

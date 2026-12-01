@@ -1,4 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { markPaid } from "@/lib/orders";
 
 function verify(raw: string, header: string | null, secret: string) {
@@ -17,12 +19,19 @@ export async function POST(req: Request) {
   const raw = await req.text();
   if (!verify(raw, req.headers.get("stripe-signature"), secret)) return Response.json({ error: "Ongeldige handtekening." }, { status: 400 });
 
-  const event = JSON.parse(raw) as { type: string; data: { object: { metadata?: { orderId?: string; name?: string }; customer_details?: { email?: string }; customer_email?: string } } };
+  const event = JSON.parse(raw) as { type: string; data: { object: Record<string, any> } }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const o = event.data.object;
   if (event.type === "checkout.session.completed") {
-    const s = event.data.object;
-    const orderId = s.metadata?.orderId;
-    const email = s.customer_details?.email ?? s.customer_email;
-    if (orderId && email) await markPaid(orderId, email, s.metadata?.name);
+    if (o.mode === "subscription") {
+      const wsId = o.metadata?.workspaceId;
+      if (wsId) await db.update(schema.workspace).set({ plan: "pro", stripeCustomerId: o.customer ?? null }).where(eq(schema.workspace.id, wsId));
+    } else {
+      const orderId = o.metadata?.orderId;
+      const email = o.customer_details?.email ?? o.customer_email;
+      if (orderId && email) await markPaid(orderId, email, o.metadata?.name);
+    }
+  } else if (event.type === "customer.subscription.deleted" && o.customer) {
+    await db.update(schema.workspace).set({ plan: "free" }).where(eq(schema.workspace.stripeCustomerId, o.customer));
   }
   return Response.json({ received: true });
 }

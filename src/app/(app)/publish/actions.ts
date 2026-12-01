@@ -60,7 +60,7 @@ export async function deletePost(id: string): Promise<Res> {
   return { ok: true };
 }
 
-export async function publishNow(id: string): Promise<Res> {
+export async function markPosted(id: string): Promise<Res> {
   const denied = await requirePro();
   if (denied) return denied;
   if (!z.uuid().safeParse(id).success) return fail("Ongeldige post.");

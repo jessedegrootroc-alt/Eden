@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { getWorkspaceId } from "@/lib/workspace";
+import { executeRoutine } from "@/lib/routines";
 
 const uuid = z.uuid();
 type Res = { ok: true } | { ok: false; error: string };
@@ -92,4 +93,12 @@ export async function deleteChat(id: string) {
   await db.delete(schema.chat).where(and(eq(schema.chat.id, id), eq(schema.chat.workspaceId, await getWorkspaceId())));
   revalidatePath("/", "layout");
   redirect("/chat");
+}
+
+export async function runRoutineNow(id: string): Promise<{ ok: true; chatId: string } | { ok: false; error: string }> {
+  if (!uuid.safeParse(id).success) return { ok: false, error: "Routine niet gevonden." };
+  const chatId = await executeRoutine(id, await getWorkspaceId());
+  if (!chatId) return { ok: false, error: "Routine niet gevonden." };
+  revalidatePath("/", "layout");
+  return { ok: true, chatId };
 }

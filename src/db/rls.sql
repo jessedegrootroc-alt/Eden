@@ -7,7 +7,7 @@ $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['board','card','tag','card_tag','strategy','pillar','topic','board_column','custom_ai','chat','message','memory','routine','scheduled_post','product','customer','order'] loop
+  foreach t in array array['board','card','tag','card_tag','strategy','pillar','topic','board_column','custom_ai','chat','message','memory','routine','scheduled_post','product','customer','order','card_comment','discover_list','discover_list_item','creator_follow'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "%1$s_member_all" on public.%1$I', t);
     execute format('create policy "%1$s_member_all" on public.%1$I for all using (public.is_member(workspace_id)) with check (public.is_member(workspace_id))', t);

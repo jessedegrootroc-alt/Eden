@@ -64,6 +64,20 @@
       "when": 1796136341265,
       "tag": "0008_fearless_supreme_intelligence",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796137327666,
+      "tag": "0009_curved_joshua_kane",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796137476096,
+      "tag": "0010_kind_mathemanic",
+      "breakpoints": true
     }
   ]
 }

@@ -2,16 +2,19 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { deleteRoutine, saveRoutine, toggleRoutine } from "@/app/(app)/chat/actions";
+import { deleteRoutine, runRoutineNow, saveRoutine, toggleRoutine } from "@/app/(app)/chat/actions";
 import { EmptyState } from "@/components/brand/empty-state";
 
-type R = { id: string; name: string; prompt: string; frequency: string; timeOfDay: string; enabled: boolean };
+type R = { id: string; name: string; prompt: string; frequency: string; timeOfDay: string; enabled: boolean; nextRunAt: string; lastRunAt: string | null; lastChatId: string | null };
+const when = (iso: string) => new Date(iso).toLocaleString("nl-NL", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const FREQ: Record<string, string> = { daily: "Elke dag", weekly: "Elke week", monthly: "Elke maand" };
 const blank = { name: "", prompt: "", frequency: "weekly", timeOfDay: "09:00" };
 
 export function RoutinesList({ items }: { items: R[] }) {
+  const router = useRouter();
   const [form, setForm] = useState<null | (typeof blank & { id: string | null })>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -28,7 +31,7 @@ export function RoutinesList({ items }: { items: R[] }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="rounded-2xl bg-pastel-yellow/60 px-4 py-3 text-[14px]">Routines draaien nog niet automatisch op het ingestelde moment. Gebruik &ldquo;Nu uitvoeren&rdquo; om er zelf een chat mee te starten.</p>
+      <p className="rounded-2xl bg-black/5 px-4 py-3 text-[14px] text-text-muted">Routines draaien vanzelf op het ingestelde moment, zolang de app draait. Het resultaat vind je als chat bij Recente chats.</p>
       {!form && <button onClick={() => { setForm({ ...blank, id: null }); setError(null); }} className="inline-flex h-11 items-center gap-2 self-start rounded-full bg-ink px-5 text-[14px] font-medium text-white"><Plus className="size-4" /> Nieuwe routine</button>}
 
       {form && (
@@ -66,11 +69,12 @@ export function RoutinesList({ items }: { items: R[] }) {
               <div className={cn("min-w-0 flex-1", !r.enabled && "opacity-50")}>
                 <p className="text-[15px] font-medium">{r.name}</p>
                 <p className="line-clamp-1 text-[13px] text-text-muted">{r.prompt}</p>
-                <p className="mt-1 font-mono text-[12px] text-text-muted">{FREQ[r.frequency]} om {r.timeOfDay}</p>
+                <p className="mt-1 font-mono text-[12px] text-text-muted">{FREQ[r.frequency]} om {r.timeOfDay}{r.enabled && <> · volgende run: {when(r.nextRunAt)}</>}</p>
+                {r.lastRunAt && r.lastChatId && <p className="mt-0.5 text-[12px] text-text-muted">Laatst gedraaid {when(r.lastRunAt)} · <Link href={`/chat/${r.lastChatId}`} className="underline underline-offset-4">bekijk resultaat</Link></p>}
               </div>
               <button role="switch" aria-checked={r.enabled} aria-label={`${r.name} ${r.enabled ? "pauzeren" : "inschakelen"}`} onClick={() => start(() => toggleRoutine(r.id, !r.enabled))}
                 className={cn("relative h-6 w-11 rounded-full transition-colors", r.enabled ? "bg-brand" : "bg-black/20")}><span className={cn("absolute top-0.5 size-5 rounded-full bg-white transition-all", r.enabled ? "left-[22px]" : "left-0.5")} /></button>
-              <Link href={`/chat?q=${encodeURIComponent(r.prompt)}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-black/5 px-3 text-[13px] hover:bg-black/10"><Play className="size-3.5" /> Nu uitvoeren</Link>
+              <button disabled={pending} onClick={() => start(async () => { const res = await runRoutineNow(r.id); if (res.ok) router.push(`/chat/${res.chatId}`); else setError(res.error); })} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-black/5 px-3 text-[13px] hover:bg-black/10 disabled:opacity-60"><Play className="size-3.5" /> Nu uitvoeren</button>
               <button aria-label={`Pas ${r.name} aan`} onClick={() => { setForm({ id: r.id, name: r.name, prompt: r.prompt, frequency: r.frequency, timeOfDay: r.timeOfDay }); setError(null); }} className="grid size-9 place-items-center rounded-full hover:bg-black/5"><Pencil className="size-4" strokeWidth={1.5} /></button>
               <button aria-label={`Verwijder ${r.name}`} onClick={() => { if (confirm(`Routine "${r.name}" verwijderen?`)) start(() => deleteRoutine(r.id)); }} className="grid size-9 place-items-center rounded-full hover:bg-black/5"><Trash2 className="size-4" strokeWidth={1.5} /></button>
             </li>

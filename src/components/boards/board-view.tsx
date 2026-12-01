@@ -296,7 +296,7 @@ export function BoardView({ data }: { data: BoardData }) {
             </div>
           )}
         </div>
-        <button onClick={() => flash("Reageren op kaarten komt binnenkort.")} aria-label="Reageren (binnenkort)" className="grid size-10 place-items-center rounded-full hover:bg-black/5"><MessageSquare className="size-4" strokeWidth={1.5} /></button>
+        <button onClick={() => { const first = cols.flatMap((c) => c.ids)[0]; if (first) setSelected(cardMap[first]); else flash("Voeg eerst een kaart toe om op te reageren."); }} aria-label="Reageren op een kaart" title="Open een kaart om te reageren" className="grid size-10 place-items-center rounded-full hover:bg-black/5"><MessageSquare className="size-4" strokeWidth={1.5} /></button>
         <span aria-hidden className="mx-1 h-6 w-px bg-border" />
         {views.map(({ key, label, icon: I }) => (
           <button key={key} onClick={() => setView(key)} aria-pressed={view === key} aria-label={`Weergave: ${label}`} title={label} className={cn("grid size-10 place-items-center rounded-full", view === key ? "bg-black/10" : "hover:bg-black/5")}>

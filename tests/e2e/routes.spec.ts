@@ -4,6 +4,7 @@ const routes = ["/home", "/library", "/discover", "/strategy", "/publish", "/cha
 
 for (const r of routes) {
   test(`route ${r} renders in shell`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("webjoy.joyIntro.v1", "1")); // the intro modal hides the page from the a11y tree
     const res = await page.goto(r);
     expect(res?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

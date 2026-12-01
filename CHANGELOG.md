@@ -61,3 +61,12 @@
 - Integraties: echte status uit de omgeving (Supabase, Joy, Stripe testmodus); sleutels worden nooit naar de client gestuurd. Kindle, X, Readwise en Zapier als "binnenkort".
 - Verdien met Webjoy: uitnodigingslink met kopieerknop en mailknop, eerlijk gemarkeerd als nog in opbouw (geen tracking, geen beloningen).
 - `/new`: snelle kaart (idee, document, tabel) vanaf de Home-tegels en "Nieuw" in de sidebar.
+
+## Echt maken (na M9)
+- Echte login (Supabase Auth), middleware, een workspace per gebruiker, tenancy-checks, uitloggen per apparaat.
+- Publiceren: geen gesimuleerd posten meer. Posts worden "klaar om te posten" met vooringevulde links per platform, kopieerknop en "markeer als gepost".
+- Routines: echte planner (elke minuut + `/api/cron/routines`), echte uitvoering als chat, laatste/volgende run zichtbaar.
+- Importers: Kindle (My Clippings.txt) en Readwise (CSV) importeren echt, zonder dubbelen.
+- Reacties op kaarten, Updates-feed uit echte activiteit, tekstbijlagen in chat, referral-aanmeldingen geteld.
+- Ontdek: Creators volgen en Lijsten (maken, posts toevoegen, bekijken) voor Pro.
+- Pro-abonnement via Stripe Checkout (testmodus) met webhook; demo-schakelaar blijft voor development.

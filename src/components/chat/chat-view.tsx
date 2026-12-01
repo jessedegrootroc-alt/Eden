@@ -25,6 +25,18 @@ export function ChatView({ chatId: initialChatId, initialMessages, customAis, in
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function attach(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    if (f.size > 60_000) { flash("Dit bestand is te groot (maximaal 60 KB tekst)."); return; }
+    const text = await f.text();
+    if (text.includes("\u0000")) { flash("Dit lijkt geen tekstbestand."); return; }
+    setInput((v) => `${v ? v + "\n\n" : ""}[Bijlage: ${f.name}]\n${text}`.slice(0, 20000));
+    flash(`${f.name} toegevoegd aan je bericht.`);
+  }
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages]);
@@ -131,11 +143,12 @@ export function ChatView({ chatId: initialChatId, initialMessages, customAis, in
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="sticky bottom-4 flex flex-col gap-2 rounded-[28px] bg-surface p-3 shadow-[0_10px_40px_-14px_rgba(50,50,50,.3)] ring-1 ring-border">
-        <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={2} maxLength={4000} aria-label="Bericht aan Joy" placeholder="Vraag Joy iets, of plak een idee…"
+        <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={2} maxLength={20000} aria-label="Bericht aan Joy" placeholder="Vraag Joy iets, of plak een idee…"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
           className="max-h-52 w-full resize-none bg-transparent px-3 pt-2 text-[16px] outline-none placeholder:text-text-muted" />
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => flash("Bijlagen komen binnenkort.")} aria-label="Bijlage toevoegen (binnenkort)" className="grid size-10 place-items-center rounded-full hover:bg-black/5"><Paperclip className="size-4" strokeWidth={1.5} /></button>
+          <input ref={fileRef} type="file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" aria-label="Tekstbestand bijvoegen" className="sr-only" tabIndex={-1} onChange={attach} />
+          <button type="button" onClick={() => fileRef.current?.click()} aria-label="Tekstbestand bijvoegen" title="Voeg een tekstbestand toe (txt, md, csv, json)" className="grid size-10 place-items-center rounded-full hover:bg-black/5"><Paperclip className="size-4" strokeWidth={1.5} /></button>
           {customAis.length > 0 && !chatId && (
             <select value={aiId} onChange={(e) => setAiId(e.target.value)} aria-label="Kies een AI" className="h-9 rounded-full bg-black/5 px-3 text-[13px] outline-none">
               <option value="">Joy</option>

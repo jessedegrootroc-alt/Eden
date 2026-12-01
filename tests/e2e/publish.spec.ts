@@ -27,7 +27,7 @@ test.describe("pro plan", () => {
     await page.goto("/publish");
     await expect(page.getByRole("region", { name: "Gepland" })).toContainText("Mijn eerste 1.000 volgers");
     await expect(page.getByRole("region", { name: "Concepten" })).toContainText("nieuwsbrief");
-    await expect(page.getByRole("region", { name: /Gepubliceerd/ })).toContainText("Plan je week op zondag");
+    await expect(page.getByRole("region", { name: "Gepost" })).toContainText("Plan je week op zondag");
     await page.getByRole("tab", { name: "Kalender" }).click();
     await expect(page.getByRole("region", { name: "Kalender" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Kalender" }).getByRole("button", { name: /Mijn eerste 1.000/ }).or(page.getByRole("region", { name: "Kalender" }).getByTitle(/Mijn eerste 1.000/)).first()).toBeVisible();
@@ -44,6 +44,13 @@ test.describe("pro plan", () => {
     await expect(form.getByRole("status").first()).toContainText("te veel");
     await form.getByRole("button", { name: "Plan in" }).click();
     await expect(form.getByRole("alert")).toContainText("te lang voor X");
+  });
+
+  test("openen op platform geeft een vooringevulde link", async ({ page }) => {
+    await page.goto("/publish");
+    const row = page.getByRole("region", { name: "Gepland" }).getByRole("listitem").filter({ hasText: "Mijn eerste 1.000" });
+    const href = await row.getByRole("link", { name: "Open X" }).getAttribute("href");
+    expect(href).toContain("twitter.com/intent/tweet?text=Mijn%20eerste%201.000");
   });
 
   test("post inplannen, bewerken en verwijderen", async ({ page }) => {
@@ -66,15 +73,15 @@ test.describe("pro plan", () => {
     await expect(page.getByText("E2E-post aangepast")).toHaveCount(0);
   });
 
-  test("nu publiceren markeert als gepubliceerd (simulatie)", async ({ page }) => {
+  test("markeer als gepost verplaatst een concept naar Gepost", async ({ page }) => {
     await page.goto("/publish");
     const form = page.getByRole("form", { name: "Nieuwe post" });
     await form.getByLabel("Tekst van je post").fill("E2E-concept dat live gaat");
     await form.getByRole("button", { name: /Threads/ }).click();
     await form.getByRole("button", { name: "Bewaar als concept" }).click();
     const drafts = page.getByRole("region", { name: "Concepten" });
-    await drafts.getByRole("listitem").filter({ hasText: "E2E-concept" }).getByRole("button", { name: "Nu publiceren" }).click();
-    const pub = page.getByRole("region", { name: /Gepubliceerd/ });
+    await drafts.getByRole("listitem").filter({ hasText: "E2E-concept" }).getByRole("button", { name: "Markeer als gepost" }).click();
+    const pub = page.getByRole("region", { name: "Gepost" });
     await expect(pub).toContainText("E2E-concept dat live gaat");
     page.once("dialog", (d) => d.accept());
     await pub.getByRole("listitem").filter({ hasText: "E2E-concept" }).getByRole("button", { name: "Verwijder post" }).click();

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { setPlanDemo, updatePrefs, updateWorkspace } from "@/app/(app)/settings/actions";
+import { openBillingPortal, setPlanDemo, startProCheckout, updatePrefs, updateWorkspace } from "@/app/(app)/settings/actions";
 
 const field = "h-11 rounded-xl bg-surface-soft px-3 text-[15px] text-foreground outline-none ring-1 ring-border focus:ring-2 focus:ring-brand";
 type Prefs = { notifyOrders: boolean; notifyWeekly: boolean; notifyNews: boolean };
@@ -75,11 +75,11 @@ const PLANS = [
   { key: "pro", name: "Pro", price: "€19 per maand", items: ["Alles van Gratis", "Publiceren naar 6 platforms", "Creators en Lijsten in Ontdek", "Strategie opslaan"] },
 ] as const;
 
-export function PlanCard({ plan, canDemo }: { plan: "free" | "pro"; canDemo: boolean }) {
+export function PlanCard({ plan, canDemo, canStripe, hasCustomer }: { plan: "free" | "pro"; canDemo: boolean; canStripe: boolean; hasCustomer: boolean }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
-    <Card title="Plan en facturatie" desc="Je huidige plan staat gemarkeerd. Betalen en facturen komen binnenkort.">
+    <Card title="Plan en facturatie" desc="Je huidige plan staat gemarkeerd.">
       <div className="grid gap-3 sm:grid-cols-2">
         {PLANS.map((p) => (
           <div key={p.key} className={cn("flex flex-col gap-3 rounded-2xl p-5 ring-1", plan === p.key ? "bg-pastel-peach/40 ring-brand" : "bg-surface-soft ring-border")}>
@@ -89,15 +89,21 @@ export function PlanCard({ plan, canDemo }: { plan: "free" | "pro"; canDemo: boo
           </div>
         ))}
       </div>
-      {canDemo ? (
+      {canStripe && plan === "free" && (
+        <button disabled={pending} onClick={() => start(async () => { const r = await startProCheckout(); if (r && !r.ok) setMsg(r.error); })} className="h-11 self-start rounded-full bg-ink px-6 text-[14px] font-medium text-white disabled:opacity-60">Upgrade naar Pro (testmodus)</button>
+      )}
+      {canStripe && plan === "pro" && hasCustomer && (
+        <button disabled={pending} onClick={() => start(async () => { const r = await openBillingPortal(); if (r && !r.ok) setMsg(r.error); })} className="h-11 self-start rounded-full bg-surface-soft px-6 text-[14px] ring-1 ring-border hover:bg-white disabled:opacity-60">Beheer abonnement</button>
+      )}
+      {!canStripe && !canDemo && <p className="rounded-2xl bg-black/5 p-4 text-[14px] text-text-muted">Upgraden is nog niet beschikbaar: Stripe is niet gekoppeld.</p>}
+      {!canStripe && canDemo && <p className="rounded-2xl bg-black/5 p-4 text-[14px] text-text-muted">Echt upgraden werkt zodra je STRIPE_SECRET_KEY (sk_test_…) instelt. Tot die tijd kun je hieronder de demo-schakelaar gebruiken.</p>}
+      {canDemo && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-pastel-yellow/50 p-4 text-[14px]">
-          <span className="flex-1">Demo (alleen in development): wissel van plan om gated functies te proberen.</span>
+          <span className="flex-1">Demo (alleen in development): wissel van plan zonder te betalen.</span>
           <button disabled={pending} onClick={() => start(async () => { const next = plan === "pro" ? "free" : "pro"; const r = await setPlanDemo(next); setMsg(r.ok ? `Plan is nu ${next === "pro" ? "Pro" : "Gratis"}.` : r.error); })} className="h-10 rounded-full bg-ink px-5 text-[14px] text-white disabled:opacity-60">
             {plan === "pro" ? "Terug naar Gratis" : "Probeer Pro (demo)"}
           </button>
         </div>
-      ) : (
-        <p className="rounded-2xl bg-black/5 p-4 text-[14px] text-text-muted">Upgraden is nog niet mogelijk. Laat het weten als je Pro wilt, dan zetten we het voor je klaar.</p>
       )}
       <p role="status" className="text-[13px] text-text-muted">{msg}</p>
     </Card>

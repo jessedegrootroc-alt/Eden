@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getWorkspaceId } from "./workspace";
+import { nextRun } from "./routines";
 
 export type Citation = { id: string; title: string };
 export type ChatMessage = { id: string; role: "user" | "assistant"; content: string; citations: Citation[] };
@@ -51,7 +52,8 @@ export async function listMemory() {
 
 export async function listRoutines() {
   const ws = await getWorkspaceId();
-  return db.select().from(schema.routine).where(eq(schema.routine.workspaceId, ws)).orderBy(asc(schema.routine.createdAt));
+  const rows = await db.select().from(schema.routine).where(eq(schema.routine.workspaceId, ws)).orderBy(asc(schema.routine.createdAt));
+  return rows.map((r) => ({ ...r, nextRunAt: nextRun(r).toISOString(), lastRunAt: r.lastRunAt?.toISOString() ?? null }));
 }
 
 export async function onboardingProgress() {

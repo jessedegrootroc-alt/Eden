@@ -9,11 +9,11 @@ export async function getPlan(): Promise<"free" | "pro"> {
   return w?.plan ?? "free";
 }
 
-/** Mock publishing: due scheduled posts are marked as published. Nothing is really posted. */
+/** Scheduled posts whose time has come become "due": ready for you to post. Webjoy has no platform API access, so it never posts on its own. */
 export async function publishDue() {
   const ws = await getWorkspaceId();
   const p = schema.scheduledPost;
-  await db.update(p).set({ status: "published", publishedAt: new Date() })
+  await db.update(p).set({ status: "due" })
     .where(and(eq(p.workspaceId, ws), eq(p.status, "scheduled"), isNotNull(p.scheduledAt), lte(p.scheduledAt, new Date())));
 }
 

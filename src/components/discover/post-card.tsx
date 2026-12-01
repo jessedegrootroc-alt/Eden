@@ -1,9 +1,9 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { Bookmark, BookmarkCheck, Heart, MessageCircle, Repeat2, Play, Eye } from "lucide-react";
+import { Bookmark, BookmarkCheck, Heart, ListPlus, MessageCircle, Repeat2, Play, Eye, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { toggleSavePost } from "@/app/(app)/discover/actions";
+import { setInList, toggleSavePost } from "@/app/(app)/discover/actions";
 import type { FeedPost } from "@/lib/discover";
 
 const PLATFORM: Record<string, string> = { x: "X", linkedin: "in", instagram: "IG", tiktok: "TT", threads: "Th", youtube: "YT" };
@@ -20,7 +20,8 @@ function age(d: Date | string) {
   return days < 30 ? `${days} d` : days < 365 ? `${Math.round(days / 30)} mnd` : `${Math.round(days / 365)} jr`;
 }
 
-export function PostCard({ post }: { post: FeedPost }) {
+export function PostCard({ post, lists = [], inList }: { post: FeedPost; lists?: { id: string; name: string }[]; inList?: string }) {
+  const [menu, setMenu] = useState(false);
   const [saved, setSaved] = useOptimistic(post.saved, (_s, v: boolean) => v);
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
@@ -71,11 +72,23 @@ export function PostCard({ post }: { post: FeedPost }) {
         <span className="inline-flex items-center gap-1" title="Reacties"><MessageCircle className="size-3.5" />{fmt(post.comments)}</span>
         <span className="inline-flex items-center gap-1" title="Gedeeld"><Repeat2 className="size-3.5" />{fmt(post.shares)}</span>
         <span className="inline-flex items-center gap-1" title="Weergaven"><Eye className="size-3.5" />{fmt(post.views)}</span>
+        {inList ? (
+          <button aria-label="Verwijder uit deze lijst" onClick={() => start(async () => { await setInList(inList, post.id, false); })} className="ml-auto grid size-9 place-items-center rounded-full hover:bg-black/5"><X className="size-4" /></button>
+        ) : lists.length > 0 && (
+          <div className="relative ml-auto">
+            <button aria-label="Voeg toe aan lijst" aria-expanded={menu} onClick={() => setMenu((m) => !m)} className="grid size-9 place-items-center rounded-full hover:bg-black/5"><ListPlus className="size-4" /></button>
+            {menu && (
+              <div role="menu" className="absolute bottom-10 right-0 z-10 w-48 rounded-2xl bg-surface p-1.5 shadow-lg ring-1 ring-border">
+                {lists.map((l) => <button key={l.id} role="menuitem" onClick={() => { setMenu(false); start(async () => { const r = await setInList(l.id, post.id, true); setError(r.ok ? null : r.error); }); }} className="flex h-9 w-full items-center rounded-xl px-3 text-left text-[14px] hover:bg-black/5">{l.name}</button>)}
+              </div>
+            )}
+          </div>
+        )}
         <button
           onClick={toggle}
           aria-pressed={saved}
           aria-label={saved ? "Verwijder uit bibliotheek" : "Bewaar in bibliotheek"}
-          className={cn("ml-auto grid size-9 place-items-center rounded-full transition-colors", saved ? "bg-ink text-white" : "hover:bg-black/5")}
+          className={cn(inList || lists.length > 0 ? "" : "ml-auto", "grid size-9 place-items-center rounded-full transition-colors", saved ? "bg-ink text-white" : "hover:bg-black/5")}
         >
           {saved ? <BookmarkCheck className="size-4" /> : <Bookmark className="size-4" />}
         </button>

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq, max } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { getWorkspaceId } from "@/lib/workspace";
+import { getUser, getWorkspaceId } from "@/lib/workspace";
 import { TEMPLATES } from "@/lib/board-consts";
 import type { BoardCard } from "@/lib/boards";
 
@@ -104,4 +104,36 @@ export async function setColumnOrder(columnId: string, orderedIds: string[]) {
     }
   });
   return { ok: true };
+}
+
+const commentBody = z.string().trim().min(1, "Schrijf eerst een reactie.").max(1000, "Maximaal 1000 tekens.");
+
+export type CommentRow = { id: string; author: string; body: string; createdAt: string };
+
+async function ownsCard(id: string) {
+  if (!uuid.safeParse(id).success) return null;
+  const ws = await getWorkspaceId();
+  const [c] = await db.select({ id: schema.card.id }).from(schema.card).where(and(eq(schema.card.id, id), eq(schema.card.workspaceId, ws))).limit(1);
+  return c ? ws : null;
+}
+
+export async function listComments(cardId: string): Promise<CommentRow[]> {
+  if (!(await ownsCard(cardId))) return [];
+  const rows = await db.select().from(schema.cardComment).where(eq(schema.cardComment.cardId, cardId)).orderBy(schema.cardComment.createdAt);
+  return rows.map((r) => ({ id: r.id, author: r.author, body: r.body, createdAt: r.createdAt.toISOString() }));
+}
+
+export async function addComment(cardId: string, value: string): Promise<{ ok: true; comment: CommentRow } | { ok: false; error: string }> {
+  const b = commentBody.safeParse(value);
+  const ws = await ownsCard(cardId);
+  if (!b.success || !ws) return { ok: false, error: b.success ? "Kaart niet gevonden." : b.error.issues[0].message };
+  const user = await getUser();
+  const author = (user?.user_metadata?.name as string | undefined) || (user?.email ?? "Jij").split("@")[0];
+  const [c] = await db.insert(schema.cardComment).values({ workspaceId: ws, cardId, author, body: b.data }).returning();
+  return { ok: true, comment: { id: c.id, author: c.author, body: c.body, createdAt: c.createdAt.toISOString() } };
+}
+
+export async function deleteComment(id: string) {
+  if (!uuid.safeParse(id).success) return;
+  await db.delete(schema.cardComment).where(and(eq(schema.cardComment.id, id), eq(schema.cardComment.workspaceId, await getWorkspaceId())));
 }

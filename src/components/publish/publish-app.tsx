@@ -2,10 +2,10 @@
 
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, List, Pencil, Send, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, List, Pencil, Check, Copy, ExternalLink, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PLATFORMS, limitFor, type PostRow } from "@/lib/publish-consts";
-import { deletePost, publishNow, savePost } from "@/app/(app)/publish/actions";
+import { COPY_FIRST, PLATFORMS, composeUrl, limitFor, type PostRow } from "@/lib/publish-consts";
+import { deletePost, markPosted, savePost } from "@/app/(app)/publish/actions";
 import { EmptyState } from "@/components/brand/empty-state";
 
 const code = (k: string) => PLATFORMS.find((p) => p.key === k)?.code ?? k;
@@ -51,7 +51,7 @@ export function PublishApp({ posts }: { posts: PostRow[] }) {
     start(async () => {
       const r = await savePost({ id: editingId, body, platforms, scheduledAt: when ? new Date(when).toISOString() : null, mode });
       if (!r.ok) { setError(r.error); return; }
-      flash(mode === "schedule" ? "Ingepland. Er wordt niets echt gepost: dit is een simulatie." : "Concept bewaard.");
+      flash(mode === "schedule" ? "Ingepland. Zodra het moment is aangebroken, staat de post klaar om te posten." : "Concept bewaard.");
       reset(); router.refresh();
     });
   }
@@ -64,6 +64,7 @@ export function PublishApp({ posts }: { posts: PostRow[] }) {
   }
 
   const visible = posts.filter((p) => !filter || p.platforms.includes(filter));
+  const due = visible.filter((p) => p.status === "due").sort((a, b) => a.scheduledAt!.localeCompare(b.scheduledAt!));
   const upcoming = visible.filter((p) => p.status === "scheduled").sort((a, b) => a.scheduledAt!.localeCompare(b.scheduledAt!));
   const drafts = visible.filter((p) => p.status === "draft");
   const published = visible.filter((p) => p.status === "published").sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
@@ -79,17 +80,28 @@ export function PublishApp({ posts }: { posts: PostRow[] }) {
     <li className="flex flex-wrap items-start gap-3 rounded-2xl bg-surface p-4">
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-[15px]">{p.body}</p>
+        {p.status !== "published" && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {p.platforms.map((k) => (
+              <a key={k} href={composeUrl(k, p.body)} target="_blank" rel="noopener noreferrer"
+                onClick={() => { if (COPY_FIRST.includes(k)) void navigator.clipboard?.writeText(p.body).then(() => flash("Tekst gekopieerd. Plak hem op " + label(k) + ".")); }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink px-3 text-[12px] text-white"><ExternalLink className="size-3" /> Open {label(k)}</a>
+            ))}
+            <button type="button" onClick={() => void navigator.clipboard?.writeText(p.body).then(() => flash("Tekst gekopieerd."), () => flash("Kopiëren lukt niet in deze browser."))} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-black/5 px-3 text-[12px] hover:bg-black/10"><Copy className="size-3" /> Kopieer tekst</button>
+          </div>
+        )}
         <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px] text-text-muted">
           <Badges platforms={p.platforms} />
           {p.status === "scheduled" && p.scheduledAt && <span>Gepland: {fmt(p.scheduledAt)}</span>}
-          {p.status === "published" && p.publishedAt && <span>Gepubliceerd (gesimuleerd): {fmt(p.publishedAt)}</span>}
+          {p.status === "due" && p.scheduledAt && <span className="text-foreground">Klaar sinds {fmt(p.scheduledAt)}</span>}
+          {p.status === "published" && p.publishedAt && <span>Gepost op {fmt(p.publishedAt)}</span>}
           {p.status === "draft" && <span>Concept</span>}
         </div>
       </div>
       <div className="flex items-center gap-1">
         {p.status !== "published" && (
           <>
-            <button disabled={pending} onClick={() => act(() => publishNow(p.id), "Gemarkeerd als gepubliceerd (simulatie).")} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-black/5 px-3 text-[13px] hover:bg-black/10"><Send className="size-3.5" /> Nu publiceren</button>
+            <button disabled={pending} onClick={() => act(() => markPosted(p.id), "Gemarkeerd als gepost.")} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-black/5 px-3 text-[13px] hover:bg-black/10"><Check className="size-3.5" /> Markeer als gepost</button>
             <button aria-label="Bewerk post" onClick={() => edit(p)} className="grid size-9 place-items-center rounded-full hover:bg-black/5"><Pencil className="size-4" strokeWidth={1.5} /></button>
           </>
         )}
@@ -133,7 +145,7 @@ export function PublishApp({ posts }: { posts: PostRow[] }) {
           {editingId && <button type="button" onClick={reset} className="h-11 rounded-full px-4 text-[14px] hover:bg-black/5">Annuleer</button>}
           <span role="status" className="text-[13px] text-text-muted">{note}</span>
         </div>
-        <p className="text-[12px] text-text-muted">Posten is gesimuleerd. Er wordt niets echt naar de platforms gestuurd.</p>
+        <p className="text-[12px] text-text-muted">Webjoy plant en herinnert je: je plaatst de post zelf met één klik op het platform. Automatisch posten vraagt een koppeling per platform.</p>
       </form>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -152,7 +164,7 @@ export function PublishApp({ posts }: { posts: PostRow[] }) {
         visible.length === 0 ? (
           <EmptyState title="Nog niets ingepland" benefits={["Schrijf één keer en kies je platforms", "Plan op het beste moment", "Zie alles in lijst of kalender"]} primary={{ label: "Schrijf je eerste post hierboven" }} />
         ) : (
-          <div className="flex flex-col gap-6"><Section title="Gepland" items={upcoming} /><Section title="Concepten" items={drafts} /><Section title="Gepubliceerd (gesimuleerd)" items={published} /></div>
+          <div className="flex flex-col gap-6"><Section title="Klaar om te posten" items={due} /><Section title="Gepland" items={upcoming} /><Section title="Concepten" items={drafts} /><Section title="Gepost" items={published} /></div>
         )
       ) : (
         <section aria-label="Kalender" className="flex flex-col gap-3">
@@ -172,7 +184,7 @@ export function PublishApp({ posts }: { posts: PostRow[] }) {
                   <button onClick={() => { const x = new Date(d); x.setHours(9, 0, 0, 0); setWhen(toLocalInput(x)); composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }} aria-label={`Plan op ${d.toLocaleDateString("nl-NL", { day: "numeric", month: "long" })}`} className={cn("text-[12px]", inMonth ? "" : "text-text-muted")}>{d.getDate()}</button>
                   <ul className="mt-1 flex flex-col gap-1">
                     {day.slice(0, 3).map((p) => (
-                      <li key={p.id}><button onClick={() => p.status !== "published" && edit(p)} title={p.body} className={cn("flex w-full items-center gap-1 truncate rounded-lg px-1.5 py-0.5 text-left text-[11px]", p.status === "published" ? "bg-black/5 text-text-muted" : p.status === "draft" ? "bg-pastel-yellow" : "bg-pastel-blue")}><span className="font-mono">{code(p.platforms[0])}</span><span className="truncate">{p.body}</span></button></li>
+                      <li key={p.id}><button onClick={() => p.status !== "published" && edit(p)} title={p.body} className={cn("flex w-full items-center gap-1 truncate rounded-lg px-1.5 py-0.5 text-left text-[11px]", p.status === "published" ? "bg-black/5 text-text-muted" : p.status === "draft" ? "bg-pastel-yellow" : p.status === "due" ? "bg-brand/30" : "bg-pastel-blue")}><span className="font-mono">{code(p.platforms[0])}</span><span className="truncate">{p.body}</span></button></li>
                     ))}
                     {day.length > 3 && <li className="px-1.5 text-[11px] text-text-muted">+{day.length - 3} meer</li>}
                   </ul>

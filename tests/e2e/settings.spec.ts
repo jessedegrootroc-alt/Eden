@@ -58,7 +58,7 @@ test("integraties tonen echte status zonder geheimen", async ({ page }) => {
   await page.goto("/integrations");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("integraties");
   await expect(page.getByRole("listitem", { name: "Supabase" })).toContainText("Gekoppeld");
-  await expect(page.getByRole("listitem", { name: "Kindle" })).toContainText("Binnenkort");
+  await expect(page.getByRole("listitem", { name: "Kindle" })).toContainText("Gekoppeld");
   const text = await page.locator("main").innerText();
   expect(text).not.toMatch(/sk_test_[A-Za-z0-9]|eyJhbGci|postgresql:\/\//);
 });
@@ -66,7 +66,7 @@ test("integraties tonen echte status zonder geheimen", async ({ page }) => {
 test("refer: link kopiëren en eerlijke melding", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
   await page.goto("/refer");
-  await expect(page.getByRole("note")).toContainText("nog in opbouw");
+  await expect(page.getByRole("note")).toContainText("Aanmeldingen via jouw link worden geteld");
   await page.getByRole("button", { name: "Kopieer link" }).click();
   await expect(page.getByRole("button", { name: /Gekopieerd|Kopieer link/ })).toBeVisible();
 });

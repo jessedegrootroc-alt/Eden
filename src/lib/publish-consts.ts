@@ -17,4 +17,19 @@ export function limitFor(selected: string[]) {
   return { limit: min.limit, by: min.label };
 }
 
-export type PostRow = { id: string; body: string; platforms: string[]; scheduledAt: string | null; status: "draft" | "scheduled" | "published"; publishedAt: string | null };
+export type PostRow = { id: string; body: string; platforms: string[]; scheduledAt: string | null; status: "draft" | "scheduled" | "due" | "published"; publishedAt: string | null };
+
+/** Web compose pages that open with the text prefilled. Instagram/TikTok/Substack have no text-intent URL: we open their site after copying. */
+export function composeUrl(platform: string, text: string): string {
+  const t = encodeURIComponent(text);
+  switch (platform) {
+    case "x": return `https://twitter.com/intent/tweet?text=${t}`;
+    case "threads": return `https://www.threads.net/intent/post?text=${t}`;
+    case "linkedin": return `https://www.linkedin.com/feed/?shareActive=true&text=${t}`;
+    case "instagram": return "https://www.instagram.com/";
+    case "tiktok": return "https://www.tiktok.com/upload";
+    case "substack": return "https://substack.com/home";
+    default: return "#";
+  }
+}
+export const COPY_FIRST = ["instagram", "tiktok", "substack"];
