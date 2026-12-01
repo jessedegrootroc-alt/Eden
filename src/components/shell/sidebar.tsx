@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ChevronsLeft, ChevronsRight, ChevronsUpDown, Plus, Search, X } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, ChevronsUpDown, Plus, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { DotIcon } from "@/components/brand/dots";
 import { cn } from "@/lib/utils";
@@ -70,7 +70,6 @@ export function SidebarContent({ collapsed = false, onToggle, boards = [], chats
                   {!collapsed && item.badge && (
                     <span className="rounded-full bg-pastel-peach px-2 py-0.5 text-[11px]">{item.badge}</span>
                   )}
-                  {!collapsed && item.href === "/new" && <Search className="size-4 text-text-muted" strokeWidth={1.5} />}
                 </Link>
               );
             })}

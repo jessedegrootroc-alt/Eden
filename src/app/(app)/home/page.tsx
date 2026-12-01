@@ -1,16 +1,10 @@
-import { Settings, Smartphone, Puzzle, Monitor } from "lucide-react";
+import { Settings } from "lucide-react";
 import Link from "next/link";
 import { TwoToneHeading } from "@/components/brand/two-tone-heading";
 import { PastelBlock } from "@/components/brand/pastel-block";
 import { OnboardingCard } from "@/components/home/onboarding-card";
 import { DotIcon } from "@/components/brand/dots";
 import { PillButton } from "@/components/brand/pill-button";
-
-const links = [
-  { label: "Mobiele app", icon: Smartphone },
-  { label: "Browser-extensie", icon: Puzzle },
-  { label: "Desktop-app", icon: Monitor },
-];
 
 export default function HomePage() {
   return (
@@ -23,16 +17,6 @@ export default function HomePage() {
       </div>
 
       <OnboardingCard />
-
-      <ul className="flex flex-wrap gap-2">
-        {links.map(({ label, icon: Icon }) => (
-          <li key={label}>
-            <button className="inline-flex h-9 items-center gap-2 rounded-full bg-surface px-4 text-[13px] hover:bg-white">
-              <Icon className="size-4" strokeWidth={1.5} /> {label}
-            </button>
-          </li>
-        ))}
-      </ul>
 
       <section aria-label="Snel starten" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <PastelBlock tone="blue" pattern="grid" title="Typ een idee" href="/new?type=note" />

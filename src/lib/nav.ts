@@ -1,6 +1,6 @@
 import {
-  Plus, Library, Compass, Target, Send, Users, MessageCircle, Brain, Bell, Repeat, Bot,
-  Home, Globe, Package, Mail, Megaphone, CalendarDays, Plug, Settings, Gift, Sparkles,
+  Plus, Library, Compass, Target, Send, MessageCircle, Brain, Bell, Repeat, Bot,
+  Home, Package, Users, Plug, Settings, Gift, Sparkles,
   type LucideIcon,
 } from "lucide-react";
 
@@ -28,7 +28,6 @@ export const NAV: Record<Mode, NavGroup[]> = {
       { label: "Strategie", href: "/strategy", icon: Target, badge: "Beta" },
       { label: "Publiceren", href: "/publish", icon: Send },
     ] },
-    { title: "Jouw toegang", items: [{ label: "Community", href: "/community", icon: Users }] },
   ],
   chat: [
     { items: [
@@ -41,18 +40,13 @@ export const NAV: Record<Mode, NavGroup[]> = {
   ],
   store: [
     { items: [
-      { label: "Nieuw", href: "/store/new", icon: Plus },
+      { label: "Nieuw product", href: "/store/products", icon: Plus },
       { label: "Chat", href: "/chat", icon: MessageCircle },
     ] },
-    { title: "Ontdek · Store", items: [
+    { title: "Jouw winkel", items: [
       { label: "Home", href: "/store", icon: Home },
-      { label: "Site", href: "/store/site", icon: Globe },
       { label: "Producten", href: "/store/products", icon: Package },
       { label: "Publiek", href: "/store/audience", icon: Users },
-      { label: "E-mail", href: "/store/email", icon: Mail },
-      { label: "Auto-DM", href: "/store/auto-dm", icon: MessageCircle },
-      { label: "Marketing", href: "/store/marketing", icon: Megaphone },
-      { label: "Agenda", href: "/store/calendar", icon: CalendarDays },
     ] },
     { items: [
       { label: "Integraties", href: "/integrations", icon: Plug },
@@ -63,8 +57,3 @@ export const NAV: Record<Mode, NavGroup[]> = {
 };
 
 export const TEMPLATES = ["Content-ideeën", "Hooks", "Projecten"];
-
-/** Flat label lookup for placeholder pages. */
-export function titleForPath(path: string): string | undefined {
-  for (const g of Object.values(NAV).flat()) for (const i of g.items) if (i.href === path) return i.label;
-}

@@ -21,3 +21,18 @@ test("mode switcher swaps navigation", async ({ page, isMobile }) => {
   await page.getByRole("tab", { name: "Chat" }).click();
   await expect(page.getByRole("link", { name: "Geheugen" })).toBeVisible();
 });
+
+test("nepmenu-items zijn weg uit de navigatie", async ({ page, isMobile }) => {
+  test.skip(isMobile, "sidebar is a sheet on mobile");
+  await page.addInitScript(() => localStorage.setItem("webjoy.joyIntro.v1", "1"));
+  await page.goto("/store");
+  for (const label of ["Site", "E-mail", "Auto-DM", "Marketing", "Agenda"]) await expect(page.getByRole("link", { name: label, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Producten" })).toBeVisible();
+  await page.goto("/home");
+  await expect(page.getByRole("link", { name: "Community" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Mobiele app" })).toHaveCount(0);
+});
+
+test("onbekende pagina geeft een 404", async ({ request }) => {
+  expect((await request.get("/community")).status()).toBe(404);
+});
