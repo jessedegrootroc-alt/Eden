@@ -2,6 +2,7 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import type { Answers } from "./strategy-consts";
+import { claudeCodeEnabled, runClaudeCode } from "./claude-code";
 
 export const generatedSchema = z.object({
   pillars: z.array(z.object({
@@ -16,9 +17,10 @@ export const generatedSchema = z.object({
 });
 export type Generated = z.infer<typeof generatedSchema>;
 
-export const hasAiKey = () => Boolean(process.env.ANTHROPIC_API_KEY);
+export const hasAiKey = () => Boolean(process.env.ANTHROPIC_API_KEY) || claudeCodeEnabled();
 
 export async function generateWithAi(a: Answers): Promise<Generated> {
+  if (!process.env.ANTHROPIC_API_KEY) return generateWithClaudeCode(a);
   const topicsPer = a.hours.startsWith("Minder") ? 2 : a.hours.startsWith("2") ? 3 : 4;
   const { output } = await generateText({
     model: anthropic(process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5"),
@@ -52,4 +54,15 @@ export function exampleStrategy(a: Answers): Generated {
       ] },
     ],
   };
+}
+
+async function generateWithClaudeCode(a: Answers): Promise<Generated> {
+  const topicsPer = a.hours.startsWith("Minder") ? 2 : a.hours.startsWith("2") ? 3 : 4;
+  const text = await runClaudeCode({
+    system: "Je bent Joy, de assistent van Webjoy. Je bouwt een contentstrategie voor creators in informeel Nederlands. Antwoord ALLEEN met geldige JSON, zonder uitleg of codeblok. Gebruik geen verzonnen cijfers: 'stat' is een kwalitatieve schatting.",
+    prompt: `Onderwerp: ${a.niche}\nDoelgroep: ${a.audience}\nDoel: ${a.goal}\nPlatforms: ${a.platforms.join(", ")}\nToon: ${a.tone}\nTijd per week: ${a.hours}\n\nMaak 3 contentpijlers met elk ${topicsPer} onderwerpen. Formaat: {"pillars":[{"name":"...","description":"...","topics":[{"title":"...","stat":"...","rising":true}]}]}`,
+    signal: AbortSignal.timeout(110_000),
+  });
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  return generatedSchema.parse(JSON.parse(json));
 }

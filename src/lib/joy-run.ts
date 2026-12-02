@@ -3,6 +3,7 @@ import { generateText } from "ai";
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { findRelevantCards } from "./joy";
+import { claudeCodeEnabled, runClaudeCode } from "./claude-code";
 
 export const BASE = "Je bent Joy, de assistent in Webjoy, een app voor contentcreators. Praat informeel Nederlands (je/jij), kort en warm, een beetje speels. Gebruik de bibliotheek-fragmenten en wat je over de gebruiker weet. Verwijs naar fragmenten met [1], [2]. Verzin geen bronnen of cijfers. Als je iets niet weet, zeg dat.";
 
@@ -28,7 +29,10 @@ export function demoText(found: { title: string }[]) {
 export async function runPromptAsChat(ws: string, opts: { title: string; prompt: string; customAiId?: string | null }) {
   const { system, found, citations } = await buildContext(ws, opts.prompt, opts.customAiId);
   let text: string;
-  if (process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.ANTHROPIC_API_KEY && claudeCodeEnabled()) {
+    try { text = await runClaudeCode({ system, prompt: opts.prompt }); }
+    catch (e) { text = (e as Error).message; }
+  } else if (process.env.ANTHROPIC_API_KEY) {
     try {
       text = (await generateText({ model: anthropic(process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5"), system, prompt: opts.prompt, abortSignal: AbortSignal.timeout(55_000) })).text;
     } catch { text = "Joy kon deze routine nu niet uitvoeren. Probeer het later opnieuw."; }

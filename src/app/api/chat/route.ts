@@ -4,6 +4,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { buildContext, demoText } from "@/lib/joy-run";
+import { claudeCodeEnabled, streamClaudeCode } from "@/lib/claude-code";
 import { getWorkspaceId } from "@/lib/workspace";
 
 export const maxDuration = 60;
@@ -44,6 +45,27 @@ export async function POST(req: Request) {
 
   const headers = { "Content-Type": "text/plain; charset=utf-8", "X-Chat-Id": chatId, "X-Citations": b64(citations), "Cache-Control": "no-store" };
   const save = (content: string) => db.insert(schema.message).values({ workspaceId: ws, chatId: chatId!, role: "assistant", content, citations });
+
+  // Local Claude Code (own Claude login), when no API key is set and JOY_PROVIDER=claude-code.
+  if (!process.env.ANTHROPIC_API_KEY && claudeCodeEnabled()) {
+    const transcript = [...history.slice(-20).map((m) => `${m.role === "user" ? "Gebruiker" : "Joy"}: ${m.content}`), `Gebruiker: ${message}`, "Joy:"].join("\n\n");
+    const reader = streamClaudeCode({ system, prompt: transcript, signal: req.signal }).getReader();
+    let first: ReadableStreamReadResult<Uint8Array>;
+    try { first = await reader.read(); } catch (e) { return json(502, (e as Error).message); } // surface login problems as a readable error
+    let acc = "";
+    const dec = new TextDecoder();
+    const stream = new ReadableStream<Uint8Array>({
+      async start(ctrl) {
+        try {
+          let r = first;
+          while (!r.done) { acc += dec.decode(r.value, { stream: true }); ctrl.enqueue(r.value); r = await reader.read(); }
+          ctrl.close();
+        } catch { ctrl.close(); }
+        if (acc.trim()) await save(acc.trim());
+      },
+    });
+    return new Response(stream, { headers });
+  }
 
   // Demo mode: no API key configured. Still shows real retrieval from the library.
   if (!process.env.ANTHROPIC_API_KEY) {
