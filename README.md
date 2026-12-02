@@ -29,7 +29,7 @@ Zie `PLAN.md` voor het ontwerp en `CHANGELOG.md` per milestone.
 
 ## Online (Vercel)
 
-De app staat op Vercel (project `webjoy`). Zet daar alleen deze variabelen: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `DATABASE_URL` (transaction pooler, poort 6543), `CRON_SECRET`, `ANTHROPIC_MODEL`, `ROUTINES_SCHEDULER=off` en later `ANTHROPIC_API_KEY` en `STRIPE_SECRET_KEY`.
+De app staat op Vercel (project `webjoy`). Zet daar alleen deze variabelen: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `DATABASE_URL` (session pooler, poort 5432; de transaction pooler op 6543 liet pagina's met veel gelijktijdige queries vastlopen), `CRON_SECRET`, `ANTHROPIC_MODEL`, `ROUTINES_SCHEDULER=off` en later `ANTHROPIC_API_KEY` en `STRIPE_SECRET_KEY`.
 Routines draaien online één keer per dag (07:00 UTC) via `vercel.json`; op het gratis Hobby-plan zijn vaker draaiende crons niet toegestaan.
 Joy via Claude Code (`JOY_PROVIDER=claude-code`) werkt alleen lokaal op je eigen computer, niet online.
 Op je telefoon: open de site en kies "Zet op beginscherm" om hem als app te installeren.
