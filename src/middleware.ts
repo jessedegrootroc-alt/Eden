@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = ["/login", "/signup", "/reset", "/auth", "/p/", "/api/stripe/webhook", "/api/cron"];
+const PUBLIC = ["/manifest.webmanifest", "/pwa/", "/login", "/signup", "/reset", "/auth", "/p/", "/api/stripe/webhook", "/api/cron"];
 const isPublic = (p: string) => PUBLIC.some((x) => p === x || p.startsWith(x.endsWith("/") ? x : x + "/"));
 
 export async function middleware(req: NextRequest) {

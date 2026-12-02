@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Figtree, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -10,7 +10,11 @@ const mono = JetBrains_Mono({ variable: "--font-mono-src", subsets: ["latin"] })
 export const metadata: Metadata = {
   title: "Webjoy",
   description: "Jouw tweede brein als creator.",
+  appleWebApp: { capable: true, title: "Webjoy", statusBarStyle: "default" },
+  icons: { icon: "/pwa/192", apple: "/pwa/180" },
 };
+
+export const viewport: Viewport = { themeColor: "#F3EFEA", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({
   children,
