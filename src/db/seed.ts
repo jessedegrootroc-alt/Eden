@@ -56,10 +56,13 @@ async function seedStore(wsId: string) {
   await db.delete(schema.order).where(eq(schema.order.workspaceId, wsId));
   await db.delete(schema.customer).where(eq(schema.customer.workspaceId, wsId));
   await db.delete(schema.product).where(eq(schema.product.workspaceId, wsId));
+  // product slugs are globally unique: add a suffix when another workspace already uses the default slug
+  const taken = new Set((await db.select({ s: schema.product.slug }).from(schema.product)).map((r) => r.s));
+  const slug = (base: string) => (taken.has(base) ? `${base}-${wsId.slice(0, 4)}` : base);
   const [paid, free] = await db.insert(schema.product).values([
-    { workspaceId: wsId, title: "30 dagen content-template", slug: "30-dagen-content-template", description: "Een Notion-template met 30 dagen aan postideeën, hooks en een kalender.\n\nInclusief een korte handleiding.", priceCents: 1900, status: "published", deliveryUrl: "https://example.com/download/content-template", tone: "blue" },
-    { workspaceId: wsId, title: "Hook-checklist", slug: "hook-checklist", description: "Een gratis checklist om je openingszin te testen voordat je post.", priceCents: 0, status: "published", deliveryUrl: "https://example.com/download/hook-checklist", tone: "mint" },
-    { workspaceId: wsId, title: "Cursus: je eerste 1.000 volgers", slug: "eerste-1000-volgers", description: "Nog in de maak.", priceCents: 4900, status: "draft", tone: "pink" },
+    { workspaceId: wsId, title: "30 dagen content-template", slug: slug("30-dagen-content-template"), description: "Een Notion-template met 30 dagen aan postideeën, hooks en een kalender.\n\nInclusief een korte handleiding.", priceCents: 1900, status: "published", deliveryUrl: "https://example.com/download/content-template", tone: "blue" },
+    { workspaceId: wsId, title: "Hook-checklist", slug: slug("hook-checklist"), description: "Een gratis checklist om je openingszin te testen voordat je post.", priceCents: 0, status: "published", deliveryUrl: "https://example.com/download/hook-checklist", tone: "mint" },
+    { workspaceId: wsId, title: "Cursus: je eerste 1.000 volgers", slug: slug("eerste-1000-volgers"), description: "Nog in de maak.", priceCents: 4900, status: "draft", tone: "pink" },
   ]).returning();
   const customers = await db.insert(schema.customer).values([
     { workspaceId: wsId, email: "lotte@example.com", name: "Lotte" }, { workspaceId: wsId, email: "daan@example.com", name: "Daan" }, { workspaceId: wsId, email: "sanne@example.com", name: null },
