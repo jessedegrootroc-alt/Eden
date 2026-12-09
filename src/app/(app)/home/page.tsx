@@ -3,10 +3,15 @@ import Link from "next/link";
 import { TwoToneHeading } from "@/components/brand/two-tone-heading";
 import { PastelBlock } from "@/components/brand/pastel-block";
 import { OnboardingCard } from "@/components/home/onboarding-card";
+import { WelcomeTour } from "@/components/home/welcome-tour";
+import { startProgress } from "@/lib/onboarding";
 import { DotIcon } from "@/components/brand/dots";
 import { PillButton } from "@/components/brand/pill-button";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const progress = await startProgress();
   return (
     <div className="flex flex-col gap-10">
       <div className="flex items-center justify-between">
@@ -16,7 +21,8 @@ export default function HomePage() {
         </Link>
       </div>
 
-      <OnboardingCard />
+      <WelcomeTour />
+      <OnboardingCard progress={progress} />
 
       <section aria-label="Snel starten" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <PastelBlock tone="blue" pattern="grid" title="Typ een idee" href="/new?type=note" />
