@@ -43,10 +43,10 @@ async function seedPosts(wsId: string) {
   await db.delete(schema.scheduledPost).where(eq(schema.scheduledPost.workspaceId, wsId));
   const at = (days: number, h: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d; };
   await db.insert(schema.scheduledPost).values([
-    { workspaceId: wsId, body: "Mijn eerste 1.000 volgers kostten 14 maanden. De volgende 10.000 kostten 3. Wat veranderde? Ik schreef voor één persoon.", platforms: ["x", "threads"], scheduledAt: at(1, 9), status: "scheduled" },
+    { workspaceId: wsId, body: "Mijn eerste 1.000 volgers kostten 14 maanden. De volgende 10.000 kostten 3. Wat veranderde? Ik schreef voor één persoon.", platforms: ["threads"], scheduledAt: at(1, 9), status: "scheduled" },
     { workspaceId: wsId, body: "3 fouten die beginners maken met contentplanning (en wat je in plaats daarvan doet).", platforms: ["linkedin"], scheduledAt: at(2, 12), status: "scheduled" },
     { workspaceId: wsId, body: "Carrousel: 7 openingszinnen die altijd werken. Bewaar deze voor later!", platforms: ["instagram", "tiktok"], scheduledAt: at(4, 18), status: "scheduled" },
-    { workspaceId: wsId, body: "Idee voor een nieuwsbrief over hoe ik mijn week plan.", platforms: ["substack"], status: "draft" },
+    { workspaceId: wsId, body: "Idee voor een nieuwsbrief over hoe ik mijn week plan.", platforms: ["linkedin"], status: "draft" },
     { workspaceId: wsId, body: "Plan je week op zondag, niet op maandag.", platforms: ["threads"], scheduledAt: at(-3, 8), publishedAt: at(-3, 8), status: "published" },
   ]);
   console.log("Posts-seed klaar");

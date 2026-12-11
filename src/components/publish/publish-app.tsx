@@ -2,14 +2,15 @@
 
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, List, Pencil, Check, Copy, ExternalLink, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, List, Pencil, Check, Send, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { COPY_FIRST, PLATFORMS, composeUrl, limitFor, type PostRow } from "@/lib/publish-consts";
+import { PLATFORMS, codeFor, labelFor, limitFor, liveOnly, type PostRow } from "@/lib/publish-consts";
+import { PostNow } from "@/components/publish/post-now";
 import { deletePost, markPosted, savePost } from "@/app/(app)/publish/actions";
 import { EmptyState } from "@/components/brand/empty-state";
 
-const code = (k: string) => PLATFORMS.find((p) => p.key === k)?.code ?? k;
-const label = (k: string) => PLATFORMS.find((p) => p.key === k)?.label ?? k;
+const code = codeFor;
+const label = labelFor;
 const fmt = (iso: string) => new Date(iso).toLocaleString("nl-NL", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 function toLocalInput(d: Date) {
@@ -37,6 +38,7 @@ export function PublishApp({ posts }: { posts: PostRow[] }) {
   const [note, setNote] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [posting, setPosting] = useState<PostRow | null>(null);
   const [pending, start] = useTransition();
   const composerRef = useRef<HTMLFormElement>(null);
 
@@ -56,7 +58,10 @@ export function PublishApp({ posts }: { posts: PostRow[] }) {
     });
   }
   function edit(p: PostRow) {
-    setEditingId(p.id); setBody(p.body); setPlatforms(p.platforms); setWhen(p.scheduledAt ? toLocalInput(new Date(p.scheduledAt)) : nextHour()); setError(null);
+    const live = liveOnly(p.platforms);
+    const dropped = p.platforms.filter((k) => !live.includes(k));
+    setEditingId(p.id); setBody(p.body); setPlatforms(live); setWhen(p.scheduledAt ? toLocalInput(new Date(p.scheduledAt)) : nextHour());
+    setError(dropped.length ? `${dropped.map(labelFor).join(" en ")} kan niet meer: kies een ander platform.` : null);
     composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
   function act(fn: () => Promise<{ ok: boolean; error?: string }>, ok: string) {
@@ -82,12 +87,9 @@ export function PublishApp({ posts }: { posts: PostRow[] }) {
         <p className="line-clamp-2 text-[15px]">{p.body}</p>
         {p.status !== "published" && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {p.platforms.map((k) => (
-              <a key={k} href={composeUrl(k, p.body)} target="_blank" rel="noopener noreferrer"
-                onClick={() => { if (COPY_FIRST.includes(k)) void navigator.clipboard?.writeText(p.body).then(() => flash("Tekst gekopieerd. Plak hem op " + label(k) + ".")); }}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink px-3 text-[12px] text-white"><ExternalLink className="size-3" /> Open {label(k)}</a>
-            ))}
-            <button type="button" onClick={() => void navigator.clipboard?.writeText(p.body).then(() => flash("Tekst gekopieerd."), () => flash("Kopiëren lukt niet in deze browser."))} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-black/5 px-3 text-[12px] hover:bg-black/10"><Copy className="size-3" /> Kopieer tekst</button>
+            <button type="button" onClick={() => setPosting(p)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-white">
+              <Send className="size-3.5" /> Post hem
+            </button>
           </div>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px] text-text-muted">
@@ -101,7 +103,7 @@ export function PublishApp({ posts }: { posts: PostRow[] }) {
       <div className="flex items-center gap-1">
         {p.status !== "published" && (
           <>
-            <button disabled={pending} onClick={() => act(() => markPosted(p.id), "Gemarkeerd als gepost.")} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-black/5 px-3 text-[13px] hover:bg-black/10"><Check className="size-3.5" /> Markeer als gepost</button>
+            <button aria-label="Markeer als gepost" title="Markeer als gepost" disabled={pending} onClick={() => act(() => markPosted(p.id), "Gemarkeerd als gepost.")} className="grid size-9 place-items-center rounded-full hover:bg-black/5"><Check className="size-4" strokeWidth={1.5} /></button>
             <button aria-label="Bewerk post" onClick={() => edit(p)} className="grid size-9 place-items-center rounded-full hover:bg-black/5"><Pencil className="size-4" strokeWidth={1.5} /></button>
           </>
         )}
@@ -194,6 +196,13 @@ export function PublishApp({ posts }: { posts: PostRow[] }) {
           </div></div>
         </section>
       )}
+
+      <PostNow
+        post={posting}
+        busy={pending}
+        onClose={() => setPosting(null)}
+        onAllDone={(id) => { setPosting(null); act(() => markPosted(id), "Gemarkeerd als gepost."); }}
+      />
     </div>
   );
 }
