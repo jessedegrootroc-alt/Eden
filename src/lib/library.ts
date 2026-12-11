@@ -10,7 +10,7 @@ const SOCIAL = ["x", "linkedin", "instagram", "threads", "youtube", "tiktok"];
 function tabFilter(tab: TabKey): SQL | undefined {
   const c = schema.card;
   switch (tab) {
-    case "reading": return and(eq(c.type, "link"), or(eq(c.source, "web"), sql`${c.source} is null`));
+    case "reading": return and(eq(c.type, "link"), or(inArray(c.source, ["web", "substack"]), sql`${c.source} is null`));
     case "social": return and(eq(c.type, "link"), inArray(c.source, SOCIAL));
     case "cards": return and(eq(c.type, "note"), eq(c.isHighlight, false));
     case "highlights": return eq(c.isHighlight, true);

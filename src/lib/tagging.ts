@@ -19,6 +19,8 @@ export function sourceFromHost(host: string): string {
   if (h.endsWith("linkedin.com")) return "linkedin";
   if (h.endsWith("youtube.com") || h === "youtu.be") return "youtube";
   if (h.endsWith("instagram.com")) return "instagram";
-  if (h.endsWith("threads.net")) return "threads";
+  if (h.endsWith("threads.net") || h.endsWith("threads.com")) return "threads";
+  if (h.endsWith("tiktok.com")) return "tiktok";
+  if (h.endsWith("substack.com")) return "substack";
   return "web";
 }
