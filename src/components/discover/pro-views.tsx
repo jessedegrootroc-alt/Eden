@@ -22,7 +22,10 @@ export function CreatorsView({ creators }: { creators: Creator[] }) {
           <li key={c.handle} className="flex flex-col gap-3 rounded-card bg-surface p-5">
             <div className="flex items-center gap-3">
               <span aria-hidden className={cn("grid size-11 place-items-center rounded-full text-[14px] font-medium", TONES[i % TONES.length])}>{c.name.split(" ").map((w) => w[0]).join("")}</span>
-              <div className="min-w-0 flex-1"><p className="truncate font-medium">{c.name}</p><p className="truncate font-mono text-[12px] text-text-muted">@{c.handle}</p></div>
+              <Link href={`/discover/creator/${encodeURIComponent(c.handle)}`} className="min-w-0 flex-1 hover:underline underline-offset-4">
+                <p className="truncate font-medium">{c.name}</p>
+                <p className="truncate font-mono text-[12px] text-text-muted">@{c.handle}</p>
+              </Link>
             </div>
             <p className="text-[13px] text-text-muted">{fmt(c.followers)} volgers · {c.posts} {c.posts === 1 ? "post" : "posts"} · beste {c.best}×</p>
             <div className="flex items-center gap-2">
@@ -30,7 +33,7 @@ export function CreatorsView({ creators }: { creators: Creator[] }) {
                 className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px]", c.following ? "bg-ink text-white" : "bg-black/5 hover:bg-black/10")}>
                 {c.following ? <UserCheck className="size-4" /> : <UserPlus className="size-4" />} {c.following ? "Je volgt" : "Volg"}
               </button>
-              <Link href={`/discover?q=${encodeURIComponent(c.handle)}`} className="text-[13px] underline underline-offset-4">Bekijk posts</Link>
+              <Link href={`/discover/creator/${encodeURIComponent(c.handle)}`} className="text-[13px] underline underline-offset-4">Beste posts</Link>
             </div>
           </li>
         ))}

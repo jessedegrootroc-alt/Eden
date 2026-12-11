@@ -4,17 +4,17 @@ import { TwoToneHeading } from "@/components/brand/two-tone-heading";
 import { EmptyState } from "@/components/brand/empty-state";
 import { Filters } from "@/components/discover/filters";
 import { PostCard } from "@/components/discover/post-card";
-import { listPosts } from "@/lib/discover";
+import { listPosts, parseFeedParams } from "@/lib/discover";
 import { getListPosts, listCreators, listLists } from "@/lib/discover-extra";
 import { CreatorsView, ListsView } from "@/components/discover/pro-views";
 import { CHIPS, type ChipKey } from "@/lib/discover-consts";
 
-type SP = Promise<{ q?: string; platform?: string; chip?: string; topic?: string; view?: string; list?: string }>;
+type SP = Promise<Record<string, string | undefined>>;
 
 async function Feed({ searchParams, lists }: { searchParams: SP; lists: { id: string; name: string }[] }) {
   const sp = await searchParams;
   const chip = CHIPS.find((c) => c.key === sp.chip)?.key as ChipKey | undefined;
-  const posts = await listPosts({ q: sp.q, platform: sp.platform, chip, topic: sp.topic });
+  const posts = await listPosts({ ...parseFeedParams(sp), chip });
   if (!posts.length) {
     return <EmptyState title="Geen posts gevonden" benefits={["Probeer een andere zoekterm", "Haal een filter weg", "Kies een ander onderwerp"]} primary={{ label: "Wis filters", href: "/discover" }} />;
   }

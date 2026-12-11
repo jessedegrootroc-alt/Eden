@@ -4,9 +4,8 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Lock, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CHIPS, PLATFORMS, TOPICS } from "@/lib/discover-consts";
-
-const PLATFORM_NAME: Record<string, string> = { x: "X", linkedin: "LinkedIn", instagram: "Instagram", tiktok: "TikTok", threads: "Threads", youtube: "YouTube" };
+import { CHIPS, TOPICS } from "@/lib/discover-consts";
+import { FilterPanel, FilterToggle, PANEL_KEYS } from "@/components/discover/filter-panel";
 
 export function Filters() {
   const router = useRouter();
@@ -14,9 +13,11 @@ export function Filters() {
   const sp = useSearchParams();
   const [, start] = useTransition();
   const [q, setQ] = useState(sp.get("q") ?? "");
+  const [panel, setPanel] = useState(false);
   const view = sp.get("view") ?? "discover";
   const chip = sp.get("chip");
   const topic = sp.get("topic");
+  const activeCount = PANEL_KEYS.filter((k) => sp.get(k)).length;
 
   function set(next: Record<string, string | null>) {
     const p = new URLSearchParams(sp.toString());
@@ -50,15 +51,16 @@ export function Filters() {
 
       {view === "discover" && (
         <>
-          <div className="flex flex-wrap items-center gap-2 rounded-[28px] bg-surface p-1.5 pl-4 md:flex-nowrap md:rounded-full">
+          <div className="relative flex flex-wrap items-center gap-2 rounded-[28px] bg-surface p-1.5 pl-4 md:flex-nowrap md:rounded-full">
             <Search className="size-4 text-text-muted" strokeWidth={1.5} />
             <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Zoek posts en creators" placeholder="Zoek posts, creators of onderwerpen"
               className="h-9 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-text-muted" />
-            <select aria-label="Platform" value={sp.get("platform") ?? ""} onChange={(e) => set({ platform: e.target.value || null })}
-              className="h-9 rounded-full bg-black/5 px-3 text-[13px] outline-none">
-              <option value="">Alle platforms</option>
-              {PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_NAME[p]}</option>)}
-            </select>
+            <FilterToggle count={activeCount} open={panel} onClick={() => setPanel((v) => !v)} />
+            {activeCount > 0 && (
+              <button type="button" onClick={() => set(Object.fromEntries(PANEL_KEYS.map((k) => [k, null])))}
+                className="h-9 shrink-0 rounded-full px-3 text-[13px] text-text-muted hover:bg-black/5">Wis</button>
+            )}
+            {panel && <FilterPanel sp={sp} set={set} onClose={() => setPanel(false)} />}
           </div>
 
           <div className="flex flex-wrap gap-2" aria-label="Type posts">
